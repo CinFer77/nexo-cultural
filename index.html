@@ -236,24 +236,93 @@
     }
     .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
 
-    /* Portal de Dimensión: efecto envolvente al cambiar */
+    /* Portal de Dimensión: coreografía rápida ~420ms */
     main {
       position: relative;
       z-index: 10;
       touch-action: pan-y;
-      transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+      transition: opacity 0.23s ease, transform 0.23s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    body.dimension-shifting main {
+    body.dim-phase-out main {
+      opacity: 0.45;
+      transform: scale(0.975);
+      transition: opacity 0.19s ease-out, transform 0.19s cubic-bezier(0.32, 0, 0.67, 0);
+    }
+    body.dim-phase-in-start main {
+      opacity: 0.72;
+      transform: scale(1.015);
+      transition: none;
+    }
+
+    #dimension-portal-wave {
+      position: absolute;
+      left: var(--portal-x, 50%);
+      top: var(--portal-y, 50%);
+      width: 240vmax;
+      height: 240vmax;
+      margin-left: -120vmax;
+      margin-top: -120vmax;
+      border-radius: 9999px;
+      will-change: transform, opacity;
+      transform: scale(0.02);
       opacity: 0;
-      transform: scale(0.985) translateY(6px);
-      filter: blur(4px);
+    }
+    #dimension-portal-overlay[data-target="Literatura"] #dimension-portal-wave {
+      background: radial-gradient(circle, rgba(243, 213, 155, 0.56) 0%, rgba(216, 162, 74, 0.34) 36%, rgba(17, 14, 11, 0.84) 72%, rgba(17, 14, 11, 0) 100%);
+    }
+    #dimension-portal-overlay[data-target="Cine"] #dimension-portal-wave {
+      background: radial-gradient(circle, rgba(255, 82, 142, 0.56) 0%, rgba(44, 230, 216, 0.30) 38%, rgba(19, 9, 31, 0.86) 72%, rgba(19, 9, 31, 0) 100%);
+    }
+    #dimension-portal-emblem {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      transform: scale(0.8) rotate(-14deg);
+      opacity: 0;
+    }
+    .portal-emblem-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(12px);
+    }
+    #dimension-portal-overlay[data-target="Literatura"] .portal-emblem-ring {
+      background: rgba(17, 14, 11, 0.72);
+      border: 1.5px solid rgba(243, 213, 155, 0.65);
+      color: #F3D59B;
+      box-shadow: 0 0 36px rgba(216, 162, 74, 0.48), inset 0 0 18px rgba(216, 162, 74, 0.24);
+    }
+    #dimension-portal-overlay[data-target="Cine"] .portal-emblem-ring {
+      background: rgba(19, 9, 31, 0.72);
+      border: 1.5px solid rgba(44, 230, 216, 0.65);
+      color: #FF528E;
+      box-shadow: 0 0 38px rgba(255, 82, 142, 0.52), inset 0 0 18px rgba(44, 230, 216, 0.24);
     }
 
     /* Carrusel Horizontal Real (Pager Inicio ↔ Biblioteca tipo YouTube iOS) */
+    #views-stage {
+      position: relative;
+    }
     #views-pager-viewport {
       overflow-x: hidden;
       width: 100%;
       touch-action: pan-y;
+    }
+    #views-pager-viewport.pager-under-detail {
+      position: absolute;
+      inset: 0 0 auto 0;
+      width: 100%;
+      max-height: 100vh;
+      overflow: hidden;
+      z-index: 10;
+      visibility: hidden;
+      pointer-events: none;
     }
     #views-pager-track {
       display: flex;
@@ -270,6 +339,16 @@
     .pager-inactive-clamp {
       max-height: 100vh;
       overflow: hidden;
+    }
+    #view-detail {
+      position: relative;
+      z-index: 20;
+    }
+    #view-detail.detail-swiping {
+      background-color: var(--bg-body);
+      box-shadow: -16px 0 36px rgba(0, 0, 0, 0.45);
+      min-height: calc(100vh - 5rem);
+      border-radius: 16px;
     }
 
     /* Switcher de Dimensión */
@@ -446,6 +525,17 @@
     </div>
   </div>
 
+  <!-- Overlay Portal de Cambio de Dimensión (~420ms) -->
+  <div id="dimension-portal-overlay" data-target="Literatura" aria-hidden="true"
+    class="fixed inset-0 z-[80] pointer-events-none overflow-hidden opacity-0">
+    <div id="dimension-portal-wave"></div>
+    <div id="dimension-portal-emblem">
+      <div class="portal-emblem-ring">
+        <i id="dimension-portal-icon" data-lucide="book-open" class="w-8 h-8"></i>
+      </div>
+    </div>
+  </div>
+
   <!-- Barra de Navegación Superior -->
   <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-white/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
@@ -462,11 +552,11 @@
       <!-- Switcher / Portal de Dimensión (Literatura ↔ Cine) -->
       <div class="relative flex items-center bg-charcoal p-1 rounded-full border border-white/10 shadow-inner w-[184px] sm:w-[216px] shrink-0" role="group" aria-label="Cambiar dimensión">
         <div class="dim-pill-indicator shadow-sm"></div>
-        <button onclick="setDimension('Literatura')" id="dim-btn-lit" class="relative z-10 w-1/2 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors text-obsidian">
+        <button onclick="setDimension('Literatura', false, this)" id="dim-btn-lit" class="relative z-10 w-1/2 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors text-obsidian">
           <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
           <span>Literatura</span>
         </button>
-        <button onclick="setDimension('Cine')" id="dim-btn-cine" class="relative z-10 w-1/2 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
+        <button onclick="setDimension('Cine', false, this)" id="dim-btn-cine" class="relative z-10 w-1/2 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
           <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i>
           <span>Cine</span>
         </button>
@@ -516,7 +606,7 @@
         <i data-lucide="plus-circle" class="w-5 h-5"></i>
       </button>
 
-      <button type="button" onclick="toggleDimension()" id="nav-mobile-dim" aria-label="Cambiar dimensión" title="Cambiar dimensión"
+      <button type="button" onclick="toggleDimension(this)" id="nav-mobile-dim" aria-label="Cambiar dimensión" title="Cambiar dimensión"
         class="flex items-center justify-center rounded-full px-3.5 py-2 bg-ambermuted/15 border border-ambermuted/40 text-ambermuted transition-all duration-200 active:scale-95">
         <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5"></i>
       </button>
@@ -526,9 +616,10 @@
   <!-- Contenido Principal -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pt-10 lg:pb-10">
 
-    <!-- Carrusel Horizontal Real: Inicio ↔ Biblioteca -->
-    <div id="views-pager-viewport">
-      <div id="views-pager-track">
+    <div id="views-stage">
+      <!-- Carrusel Horizontal Real: Inicio ↔ Biblioteca -->
+      <div id="views-pager-viewport">
+        <div id="views-pager-track">
 
         <!-- ==========================================
              VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
@@ -727,6 +818,7 @@
     <section id="view-detail" class="hidden space-y-6">
       <!-- Renderizado dinámicamente por renderDetailView() -->
     </section>
+    </div>
 
   </main>
 
@@ -1695,9 +1787,41 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     /* =====================================================================
-       PORTAL DE DIMENSIÓN (Literatura ↔ Cine)
+       PORTAL DE DIMENSIÓN (Literatura ↔ Cine · Coreografía rápida ~420ms)
        ===================================================================== */
-    function applyDimensionUI(animate = false) {
+    let dimAnimToken = 0;
+    let dimAnimMidTimer = null;
+    let dimAnimEndTimer = null;
+    let dimAnimRaf1 = null;
+    let dimAnimRaf2 = null;
+
+    function cancelDimensionAnimation() {
+      dimAnimToken++;
+      clearTimeout(dimAnimMidTimer);
+      clearTimeout(dimAnimEndTimer);
+      if (dimAnimRaf1 !== null) { cancelAnimationFrame(dimAnimRaf1); dimAnimRaf1 = null; }
+      if (dimAnimRaf2 !== null) { cancelAnimationFrame(dimAnimRaf2); dimAnimRaf2 = null; }
+      document.body.classList.remove('dim-phase-out', 'dim-phase-in-start');
+      const overlay = document.getElementById('dimension-portal-overlay');
+      const wave = document.getElementById('dimension-portal-wave');
+      const emblem = document.getElementById('dimension-portal-emblem');
+      if (overlay) {
+        overlay.style.transition = 'none';
+        overlay.style.opacity = '0';
+      }
+      if (wave) {
+        wave.style.transition = 'none';
+        wave.style.transform = 'scale(0.02)';
+        wave.style.opacity = '0';
+      }
+      if (emblem) {
+        emblem.style.transition = 'none';
+        emblem.style.transform = 'scale(0.8) rotate(-14deg)';
+        emblem.style.opacity = '0';
+      }
+    }
+
+    function applyDimensionUI(animate = false, triggerEl = null) {
       const isLit = state.dimension === 'Literatura';
       const apply = () => {
         document.body.setAttribute('data-dimension', state.dimension);
@@ -1748,7 +1872,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           const curItem = state.items.find(i => i.id === state.detailItemId);
           if (!curItem || curItem.type !== getActiveType()) {
-            switchView(state.previousView === 'home' ? 'home' : 'library');
+            switchView(state.previousView === 'home' ? 'home' : 'library', null, { animate: false });
           } else {
             renderDetailView();
           }
@@ -1756,28 +1880,106 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         lucide.createIcons();
       };
 
-      if (animate) {
-        document.body.classList.add('dimension-shifting');
-        setTimeout(() => {
-          apply();
-          document.body.classList.remove('dimension-shifting');
-        }, 260);
-      } else {
+      if (!animate) {
+        cancelDimensionAnimation();
         apply();
+        return;
       }
+
+      cancelDimensionAnimation();
+      const token = dimAnimToken;
+      const overlay = document.getElementById('dimension-portal-overlay');
+      const wave = document.getElementById('dimension-portal-wave');
+      const emblem = document.getElementById('dimension-portal-emblem');
+      const iconEl = document.getElementById('dimension-portal-icon');
+
+      if (!overlay || !wave || !emblem) {
+        apply();
+        return;
+      }
+
+      // Calcular origen de la onda desde el botón pulsado o el centro
+      let originX = '50%';
+      let originY = '50%';
+      if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+        const rect = triggerEl.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          originX = `${Math.round(rect.left + rect.width / 2)}px`;
+          originY = `${Math.round(rect.top + rect.height / 2)}px`;
+        }
+      }
+
+      overlay.setAttribute('data-target', state.dimension);
+      wave.style.setProperty('--portal-x', originX);
+      wave.style.setProperty('--portal-y', originY);
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', isLit ? 'book-open' : 'clapperboard');
+        lucide.createIcons();
+      }
+
+      // Estado inicial (0ms)
+      overlay.style.transition = 'none';
+      overlay.style.opacity = '1';
+      wave.style.transition = 'none';
+      wave.style.transform = 'scale(0.02)';
+      wave.style.opacity = '0.95';
+      emblem.style.transition = 'none';
+      emblem.style.transform = 'scale(0.8) rotate(-14deg)';
+      emblem.style.opacity = '0';
+
+      // Fase 1 (0ms – 190ms): expansión del halo + emblema + ligero zoom-out en <main>
+      dimAnimRaf1 = requestAnimationFrame(() => {
+        dimAnimRaf1 = null;
+        if (token !== dimAnimToken) return;
+        document.body.classList.add('dim-phase-out');
+        wave.style.transition = 'transform 0.21s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+        wave.style.transform = 'scale(1)';
+        wave.style.opacity = '1';
+        emblem.style.transition = 'transform 0.19s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease';
+        emblem.style.transform = 'scale(1.08) rotate(0deg)';
+        emblem.style.opacity = '1';
+      });
+
+      // Punto álgido (190ms): cambio real de tema + contenido, y entrada con impulso (190ms – 420ms)
+      dimAnimMidTimer = setTimeout(() => {
+        if (token !== dimAnimToken) return;
+        apply();
+
+        document.body.classList.remove('dim-phase-out');
+        document.body.classList.add('dim-phase-in-start');
+
+        dimAnimRaf2 = requestAnimationFrame(() => {
+          dimAnimRaf2 = null;
+          if (token !== dimAnimToken) return;
+          document.body.classList.remove('dim-phase-in-start');
+          wave.style.transition = 'transform 0.23s ease-out, opacity 0.23s ease-out';
+          wave.style.transform = 'scale(1.16)';
+          wave.style.opacity = '0';
+          emblem.style.transition = 'transform 0.23s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.21s ease-out';
+          emblem.style.transform = 'scale(1.25) rotate(10deg)';
+          emblem.style.opacity = '0';
+          overlay.style.transition = 'opacity 0.23s ease-out';
+          overlay.style.opacity = '0';
+        });
+
+        dimAnimEndTimer = setTimeout(() => {
+          if (token !== dimAnimToken) return;
+          cancelDimensionAnimation();
+        }, 235);
+      }, 190);
     }
 
-    function toggleDimension() {
-      setDimension(state.dimension === 'Literatura' ? 'Cine' : 'Literatura');
+    function toggleDimension(triggerEl = null) {
+      setDimension(state.dimension === 'Literatura' ? 'Cine' : 'Literatura', false, triggerEl);
     }
 
-    function setDimension(dim, silent = false) {
+    function setDimension(dim, silent = false, triggerEl = null) {
       if (state.dimension === dim) return;
       state.dimension = dim;
       state.activeTagFilter = '';
       state.activeSagaFilter = '';
       try { localStorage.setItem(DIM_STORAGE_KEY, dim); } catch (e) {}
-      applyDimensionUI(true);
+      applyDimensionUI(true, triggerEl);
       if (!silent) {
         showToast(dim === 'Literatura' ? 'Dimensión: Literatura' : 'Dimensión: Cine');
       }
@@ -1967,37 +2169,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
     }
 
-    function setPagerPosition(view, animate = true, durationMs = 340) {
-      const track = document.getElementById('views-pager-track');
-      if (!track) return;
-      const targetPercent = view === 'library' ? '-50%' : '0%';
-      clearPagerClamps();
-      track.style.animation = 'none';
-      if (animate) {
-        void track.offsetWidth;
-        track.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
-        applyPagerClampForActive(view, durationMs + 25);
-      } else {
-        track.style.transition = 'none';
-        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
-        applyPagerClampForActive(view, 0);
-      }
-    }
-
-    function switchView(view, presetStatus = null, options = {}) {
-      if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
-        view = 'library';
-      }
-      if (!['home', 'library', 'detail'].includes(view)) {
-        view = 'home';
-      }
-      const prevView = state.currentView;
-      if (view !== 'detail' && prevView !== 'detail') {
-        state.previousView = view;
-      }
-      state.currentView = view;
-
+    function updateNavActiveUI(view) {
       ['home', 'library'].forEach(v => {
         const btn = document.getElementById(`nav-${v}`);
         if (btn) {
@@ -2018,29 +2190,89 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (view === 'detail') mobileBar.classList.add('hidden');
         else mobileBar.classList.remove('hidden');
       }
+    }
+
+    function setPagerPosition(view, animate = true, durationMs = 340) {
+      const track = document.getElementById('views-pager-track');
+      if (!track) return;
+      const targetPercent = view === 'library' ? '-50%' : '0%';
+      clearPagerClamps();
+      track.style.animation = 'none';
+      if (animate) {
+        void track.offsetWidth;
+        track.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
+        applyPagerClampForActive(view, durationMs + 25);
+      } else {
+        track.style.transition = 'none';
+        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
+        applyPagerClampForActive(view, 0);
+      }
+    }
+
+    function resetPagerUnderlayStyles(viewport) {
+      if (!viewport) return;
+      viewport.style.visibility = '';
+      viewport.style.transition = '';
+      viewport.style.transform = '';
+      viewport.style.opacity = '';
+      viewport.style.willChange = '';
+    }
+
+    function switchView(view, presetStatus = null, options = {}) {
+      if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
+        view = 'library';
+      }
+      if (!['home', 'library', 'detail'].includes(view)) {
+        view = 'home';
+      }
+      const prevView = state.currentView;
+      if (view !== 'detail' && prevView !== 'detail') {
+        state.previousView = view;
+      }
+      state.currentView = view;
+      updateNavActiveUI(view);
+
+      // Si viene desde el gesto táctil, no interrumpir la transición activa ni reconstruir DOM en mitad del arrastre
+      if (options.fromSwipe) {
+        return;
+      }
 
       const pagerViewport = document.getElementById('views-pager-viewport');
       const detailEl = document.getElementById('view-detail');
 
       if (view === 'detail') {
-        if (pagerViewport) pagerViewport.classList.add('hidden');
+        if (pagerViewport) {
+          const underView = state.previousView === 'home' ? 'home' : 'library';
+          setPagerPosition(underView, false);
+          resetPagerUnderlayStyles(pagerViewport);
+          pagerViewport.classList.remove('hidden');
+          pagerViewport.classList.add('pager-under-detail');
+        }
         if (detailEl) {
+          detailEl.classList.remove('detail-swiping');
           detailEl.style.animation = '';
           detailEl.style.transition = '';
           detailEl.style.transform = '';
           detailEl.style.opacity = '';
+          detailEl.style.willChange = '';
           detailEl.classList.remove('hidden');
         }
         renderDetailView();
       } else {
         if (detailEl) {
           detailEl.classList.add('hidden');
+          detailEl.classList.remove('detail-swiping');
           detailEl.style.animation = '';
           detailEl.style.transition = '';
           detailEl.style.transform = '';
           detailEl.style.opacity = '';
+          detailEl.style.willChange = '';
         }
-        if (pagerViewport) pagerViewport.classList.remove('hidden');
+        if (pagerViewport) {
+          pagerViewport.classList.remove('hidden', 'pager-under-detail');
+          resetPagerUnderlayStyles(pagerViewport);
+        }
 
         if (view === 'home') {
           renderHome();
@@ -6275,13 +6507,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       let lastDx = 0;
       let viewportWidth = 0;
       let basePx = 0;
+      let currentTrackPx = 0;
+      let currentDetailPx = 0;
+      let detailUnderlayRevealed = false;
       let tracking = false;
       let lockedAxis = null; // null | 'x' | 'y'
       let gestureMode = null; // 'pager' | 'detail'
       let isAnimating = false;
       let rafId = null;
-      let pendingPx = 0;
-      let pendingOpacity = null;
+      let settleTimer = null;
 
       const cancelPendingFrame = () => {
         if (rafId !== null) {
@@ -6292,6 +6526,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const resetDetailStyles = (node) => {
         if (!node) return;
+        node.classList.remove('detail-swiping');
         node.style.animation = '';
         node.style.transition = '';
         node.style.transform = '';
@@ -6299,13 +6534,77 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         node.style.willChange = '';
       };
 
-      const springBackDetail = (node) => {
-        if (!node) return;
-        node.style.animation = 'none';
-        node.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease';
-        node.style.transform = 'translate3d(0px, 0, 0)';
-        node.style.opacity = '1';
-        setTimeout(() => resetDetailStyles(node), 310);
+      const revealUnderlayForDetail = () => {
+        const pagerViewport = document.getElementById('views-pager-viewport');
+        if (!pagerViewport) return;
+        const underView = state.previousView === 'home' ? 'home' : 'library';
+        setPagerPosition(underView, false);
+        pagerViewport.classList.remove('hidden');
+        pagerViewport.classList.add('pager-under-detail');
+        pagerViewport.style.visibility = 'visible';
+        pagerViewport.style.transition = 'none';
+        pagerViewport.style.willChange = 'transform, opacity';
+        detailUnderlayRevealed = true;
+      };
+
+      const animateDetailSpringBack = (detailEl, pagerViewport) => {
+        isAnimating = true;
+        clearTimeout(settleTimer);
+        if (detailEl) {
+          detailEl.style.animation = 'none';
+          detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+        }
+        if (pagerViewport && detailUnderlayRevealed) {
+          pagerViewport.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+        }
+        requestAnimationFrame(() => {
+          if (detailEl) detailEl.style.transform = 'translate3d(0px, 0, 0)';
+          if (pagerViewport && detailUnderlayRevealed) {
+            pagerViewport.style.transform = `translate3d(${-viewportWidth * 0.25}px, 0, 0)`;
+            pagerViewport.style.opacity = '0.55';
+          }
+        });
+        settleTimer = setTimeout(() => {
+          resetDetailStyles(detailEl);
+          if (pagerViewport) resetPagerUnderlayStyles(pagerViewport);
+          detailUnderlayRevealed = false;
+          isAnimating = false;
+        }, 310);
+      };
+
+      const animatePagerToTargetPx = (targetView, targetPx) => {
+        const track = document.getElementById('views-pager-track');
+        if (!track) {
+          isAnimating = false;
+          return;
+        }
+        isAnimating = true;
+        clearTimeout(settleTimer);
+
+        // Asegurar que la posición de partida exacta en px esté pintada sin transición
+        track.style.animation = 'none';
+        track.style.transition = 'none';
+        track.style.transform = `translate3d(${currentTrackPx}px, 0, 0)`;
+
+        // Actualizar botones de navegación y estado de inmediato sin reconstruir el DOM
+        if (targetView !== state.currentView) {
+          switchView(targetView, null, { fromSwipe: true });
+        }
+
+        // Forzar commit de la posición actual antes de activar la transición en px
+        void track.offsetWidth;
+        track.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+        requestAnimationFrame(() => {
+          track.style.transform = `translate3d(${targetPx}px, 0, 0)`;
+        });
+
+        settleTimer = setTimeout(() => {
+          // Al terminar la animación, fijar estado limpio en % (misma posición visual) y clamplear la vista inactiva
+          track.style.transition = 'none';
+          track.style.transform = targetView === 'library' ? 'translate3d(-50%, 0, 0)' : 'translate3d(0%, 0, 0)';
+          applyPagerClampForActive(targetView, 0);
+          isAnimating = false;
+        }, 330);
       };
 
       document.addEventListener('touchstart', (e) => {
@@ -6327,8 +6626,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             return;
           }
           gestureMode = 'detail';
-          viewportWidth = window.innerWidth || 375;
+          viewportWidth = detailEl.clientWidth || window.innerWidth || 375;
           basePx = 0;
+          currentDetailPx = 0;
+          detailUnderlayRevealed = false;
         } else if (state.currentView === 'home' || state.currentView === 'library') {
           const viewport = document.getElementById('views-pager-viewport');
           const track = document.getElementById('views-pager-track');
@@ -6339,6 +6640,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           gestureMode = 'pager';
           viewportWidth = viewport.clientWidth || window.innerWidth || 375;
           basePx = state.currentView === 'library' ? -viewportWidth : 0;
+          currentTrackPx = basePx;
         } else {
           tracking = false;
           return;
@@ -6380,13 +6682,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               if (track) {
                 track.style.animation = 'none';
                 track.style.transition = 'none';
+                track.style.transform = `translate3d(${basePx}px, 0, 0)`;
               }
             } else if (gestureMode === 'detail') {
               const detailEl = document.getElementById('view-detail');
               if (detailEl) {
                 detailEl.style.animation = 'none';
                 detailEl.style.transition = 'none';
-                detailEl.style.willChange = 'transform, opacity';
+                detailEl.style.willChange = 'transform';
               }
             }
           } else {
@@ -6401,15 +6704,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           lastDx = dx;
 
           if (gestureMode === 'pager') {
-            let targetPx = basePx;
             if (state.currentView === 'home') {
-              // Desde Inicio: resistencia elástica a la derecha; Biblioteca entra pegada por la derecha
-              targetPx = dx > 0 ? dx * 0.22 : Math.max(-viewportWidth, dx);
+              currentTrackPx = dx > 0 ? dx * 0.22 : Math.max(-viewportWidth, dx);
             } else {
-              // Desde Biblioteca: resistencia elástica a la izquierda; Inicio entra pegado por la izquierda
-              targetPx = dx < 0 ? basePx + (dx * 0.22) : Math.min(0, basePx + dx);
+              currentTrackPx = dx < 0 ? basePx + (dx * 0.22) : Math.min(0, basePx + dx);
             }
-            pendingPx = targetPx;
             if (rafId === null) {
               rafId = requestAnimationFrame(() => {
                 rafId = null;
@@ -6417,28 +6716,39 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                 const track = document.getElementById('views-pager-track');
                 if (track) {
                   track.style.transition = 'none';
-                  track.style.transform = `translate3d(${pendingPx}px, 0, 0)`;
+                  track.style.transform = `translate3d(${currentTrackPx}px, 0, 0)`;
                 }
               });
             }
           } else if (gestureMode === 'detail') {
             if (dx > 0) {
-              pendingPx = dx;
-              pendingOpacity = Math.max(0.35, 1 - (dx / Math.max(viewportWidth * 1.1, 360)));
+              currentDetailPx = Math.min(viewportWidth, dx);
+              if (!detailUnderlayRevealed) {
+                revealUnderlayForDetail();
+                const detailEl = document.getElementById('view-detail');
+                if (detailEl) detailEl.classList.add('detail-swiping');
+              }
             } else {
-              pendingPx = dx * 0.2;
-              pendingOpacity = 1;
+              currentDetailPx = dx * 0.18;
             }
             if (rafId === null) {
               rafId = requestAnimationFrame(() => {
                 rafId = null;
                 if (!tracking || gestureMode !== 'detail') return;
                 const detailEl = document.getElementById('view-detail');
+                const pagerViewport = document.getElementById('views-pager-viewport');
                 if (detailEl) {
                   detailEl.style.animation = 'none';
                   detailEl.style.transition = 'none';
-                  detailEl.style.transform = `translate3d(${pendingPx}px, 0, 0)`;
-                  detailEl.style.opacity = String(pendingOpacity);
+                  detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
+                }
+                if (pagerViewport && detailUnderlayRevealed) {
+                  const progress = Math.min(1, Math.max(0, currentDetailPx / viewportWidth));
+                  const underPx = -viewportWidth * 0.25 * (1 - progress);
+                  const underOpacity = 0.55 + (0.45 * progress);
+                  pagerViewport.style.transition = 'none';
+                  pagerViewport.style.transform = `translate3d(${underPx}px, 0, 0)`;
+                  pagerViewport.style.opacity = String(underOpacity);
                 }
               });
             }
@@ -6462,49 +6772,81 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
         if (axis !== 'x') return;
 
-        // Volver atrás en la Ficha (#view-detail)
+        // Volver atrás en la Ficha (#view-detail) estilo iOS revelando la vista anterior debajo
         if (mode === 'detail') {
           const detailEl = document.getElementById('view-detail');
+          const pagerViewport = document.getElementById('views-pager-viewport');
           if (!detailEl) return;
-          if (hasAnyModalOpen()) {
-            springBackDetail(detailEl);
+
+          if (hasAnyModalOpen() || !detailUnderlayRevealed) {
+            animateDetailSpringBack(detailEl, pagerViewport);
             return;
           }
-          const shouldClose = dx > 80 || (dx > 24 && effectiveVel > 0.35);
+
+          const shouldClose = dx > viewportWidth * 0.25 || (dx > 20 && effectiveVel > 0.35);
           if (shouldClose) {
             isAnimating = true;
-            detailEl.style.animation = 'none';
-            detailEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-            detailEl.style.transform = 'translate3d(100%, 0, 0)';
-            detailEl.style.opacity = '0';
-            setTimeout(() => {
+            clearTimeout(settleTimer);
+            const targetView = state.previousView === 'home' ? 'home' : 'library';
+
+            // Pintar estado actual antes de activar la transición sincronizada de ambas capas
+            detailEl.style.transition = 'none';
+            detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
+            if (pagerViewport) {
+              const curProgress = Math.min(1, Math.max(0, currentDetailPx / viewportWidth));
+              pagerViewport.style.transition = 'none';
+              pagerViewport.style.transform = `translate3d(${-viewportWidth * 0.25 * (1 - curProgress)}px, 0, 0)`;
+              pagerViewport.style.opacity = String(0.55 + (0.45 * curProgress));
+            }
+            void detailEl.offsetWidth;
+
+            requestAnimationFrame(() => {
+              detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+              detailEl.style.transform = `translate3d(${viewportWidth}px, 0, 0)`;
+              if (pagerViewport) {
+                pagerViewport.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+                pagerViewport.style.transform = 'translate3d(0px, 0, 0)';
+                pagerViewport.style.opacity = '1';
+              }
+            });
+
+            settleTimer = setTimeout(() => {
+              detailEl.classList.add('hidden');
               resetDetailStyles(detailEl);
-              const targetView = state.previousView === 'home' ? 'home' : 'library';
-              switchView(targetView, null, { animate: false });
+              if (pagerViewport) {
+                pagerViewport.classList.remove('pager-under-detail');
+                resetPagerUnderlayStyles(pagerViewport);
+              }
+              detailUnderlayRevealed = false;
+              state.currentView = targetView;
+              updateNavActiveUI(targetView);
+              setPagerPosition(targetView, false);
               isAnimating = false;
-            }, 235);
+            }, 305);
           } else {
-            springBackDetail(detailEl);
+            animateDetailSpringBack(detailEl, pagerViewport);
           }
           return;
         }
 
-        // Carrusel Horizontal (Inicio ↔ Biblioteca)
+        // Carrusel Horizontal (Inicio ↔ Biblioteca) sin pop al soltar
         if (mode === 'pager') {
           if (hasAnyModalOpen()) {
-            setPagerPosition(state.currentView, true, 300);
+            const stayPx = state.currentView === 'library' ? -viewportWidth : 0;
+            animatePagerToTargetPx(state.currentView, stayPx);
             return;
           }
           const passedDist = Math.abs(dx) > viewportWidth * 0.22;
           const passedVel = Math.abs(effectiveVel) > 0.35;
 
+          let targetView = state.currentView;
           if (state.currentView === 'home' && dx < 0 && (passedDist || passedVel)) {
-            switchView('library', null, { animate: true, durationMs: 300 });
+            targetView = 'library';
           } else if (state.currentView === 'library' && dx > 0 && (passedDist || passedVel)) {
-            switchView('home', null, { animate: true, durationMs: 300 });
-          } else {
-            setPagerPosition(state.currentView, true, 300);
+            targetView = 'home';
           }
+          const targetPx = targetView === 'library' ? -viewportWidth : 0;
+          animatePagerToTargetPx(targetView, targetPx);
         }
       };
 
@@ -6512,11 +6854,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       document.addEventListener('touchcancel', () => {
         cancelPendingFrame();
         if (tracking && lockedAxis === 'x') {
-          if (gestureMode === 'pager') {
-            setPagerPosition(state.currentView, true, 280);
-          } else if (gestureMode === 'detail') {
-            springBackDetail(document.getElementById('view-detail'));
+          const mode = gestureMode;
+          tracking = false;
+          lockedAxis = null;
+          gestureMode = null;
+          if (mode === 'pager') {
+            const stayPx = state.currentView === 'library' ? -viewportWidth : 0;
+            animatePagerToTargetPx(state.currentView, stayPx);
+          } else if (mode === 'detail') {
+            animateDetailSpringBack(
+              document.getElementById('view-detail'),
+              document.getElementById('views-pager-viewport')
+            );
           }
+          return;
         }
         tracking = false;
         lockedAxis = null;
