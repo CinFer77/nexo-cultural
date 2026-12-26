@@ -244,7 +244,7 @@
     }
     .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
 
-    /* Portal de Dimensión: velo cinematográfico opaco + emblema (~2000ms, solo opacity y transform) */
+    /* Portal de Dimensión: velo cinematográfico opaco + emblema (~1500ms, solo opacity y transform) */
     main {
       position: relative;
       z-index: 10;
@@ -513,7 +513,7 @@
     </div>
   </div>
 
-  <!-- Velo Cinematográfico de Cambio de Dimensión (~2000ms GPU) -->
+  <!-- Velo Cinematográfico de Cambio de Dimensión (~1500ms GPU) -->
   <div id="dimension-portal-overlay" data-target="Literatura" aria-hidden="true"
     class="fixed inset-0 z-[80] pointer-events-none flex items-center justify-center opacity-0">
     <div id="dimension-portal-emblem" class="flex flex-col items-center gap-3.5">
@@ -1268,7 +1268,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               <span id="review-fav-live-badge" class="hidden inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border badge-fav font-semibold">
                 <i data-lucide="star" class="w-3 h-3"></i> Obra Favorita
               </span>
-              <span id="review-rating-display" class="text-sm font-semibold text-ambermuted">Sin puntuar</span>
+              <span id="review-rating-display" class="text-sm font-semibold text-ambermuted">0 / 5</span>
             </div>
           </div>
 
@@ -1897,18 +1897,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       emblem.style.opacity = '0';
       void overlay.offsetWidth;
 
-      // 1. Entrada suave (0ms – 550ms)
+      // 1. Entrada suave (0ms – 420ms)
       dimAnimRaf1 = requestAnimationFrame(() => {
         dimAnimRaf1 = null;
         if (token !== dimAnimToken) return;
-        overlay.style.transition = 'opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+        overlay.style.transition = 'opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
         overlay.style.opacity = '1';
-        emblem.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease-out';
+        emblem.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease-out';
         emblem.style.transform = 'translate3d(0, 0, 0) scale(1)';
         emblem.style.opacity = '1';
       });
 
-      // 2. Pausa y cambio oculto tras el velo opaco (550ms – 1200ms)
+      // 2. Pausa y cambio oculto tras el velo opaco (420ms – 900ms)
       dimAnimMidTimer = setTimeout(() => {
         if (token !== dimAnimToken) return;
         dimAnimRaf2 = requestAnimationFrame(() => {
@@ -1916,22 +1916,22 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (token !== dimAnimToken) return;
           apply();
         });
-      }, 550);
+      }, 420);
 
-      // 3. Salida sedosa revelando la nueva dimensión (1200ms – 2000ms)
+      // 3. Salida sedosa revelando la nueva dimensión (900ms – 1500ms)
       dimAnimOutTimer = setTimeout(() => {
         if (token !== dimAnimToken) return;
-        overlay.style.transition = 'opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+        overlay.style.transition = 'opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1)';
         overlay.style.opacity = '0';
-        emblem.style.transition = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1)';
+        emblem.style.transition = 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.54s cubic-bezier(0.22, 1, 0.36, 1)';
         emblem.style.transform = 'translate3d(0, 0, 0) scale(1.06)';
         emblem.style.opacity = '0';
-      }, 1200);
+      }, 900);
 
       dimAnimEndTimer = setTimeout(() => {
         if (token !== dimAnimToken) return;
         cancelDimensionAnimation();
-      }, 2020);
+      }, 1520);
     }
 
     function toggleDimension(triggerEl = null) {
@@ -5651,7 +5651,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const starFullPath = 'M12 2.2l2.92 6.08 6.68.92-4.86 4.68 1.18 6.64L12 17.34l-5.92 3.18 1.18-6.64L2.4 9.2l6.68-.92L12 2.2z';
       const starHalfPath = 'M12 2.2L9.08 8.28 2.4 9.2l4.86 4.68-1.18 6.64L12 17.34V2.2z';
 
-      let html = `<span aria-hidden="true" class="absolute left-4 top-1/2 -translate-y-1/2 text-[11px] font-medium pointer-events-none transition-colors ${displayVal === 0 ? 'text-ambermuted/75' : 'text-muted/35'}">0</span>`;
+      let html = '';
       for (let i = 1; i <= 5; i++) {
         const halfVal = i - 0.5;
         let svgInner = '';
@@ -5672,7 +5672,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       container.innerHTML = html;
 
       if (labelEl) {
-        labelEl.textContent = displayVal > 0 ? `${formatRatingNumber(displayVal)} / 5` : 'Sin puntuar';
+        labelEl.textContent = displayVal > 0 ? `${formatRatingNumber(displayVal)} / 5` : '0 / 5';
       }
       if (favBadge) {
         if (displayVal >= 3.5) {
