@@ -240,6 +240,7 @@
     main {
       position: relative;
       z-index: 10;
+      touch-action: pan-y;
       transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
     }
     body.dimension-shifting main {
@@ -505,7 +506,7 @@
     <!-- ==========================================
          VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
          ========================================== -->
-    <section id="view-home" class="space-y-10 animate-fade-in">
+    <section id="view-home" class="space-y-10">
       <!-- Saludo y Resumen Editorial -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/5 pb-8">
         <div class="max-w-2xl">
@@ -615,7 +616,7 @@
     <!-- ==========================================
          VISTA 2: BIBLIOTECA & FILTROS
          ========================================== -->
-    <section id="view-library" class="hidden space-y-6 animate-fade-in">
+    <section id="view-library" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/5 pb-6">
         <div>
           <p id="library-eyebrow" class="text-ambermuted text-xs uppercase tracking-[0.2em] mb-1">Catálogo · Literatura</p>
@@ -693,7 +694,7 @@
     <!-- ==========================================
          VISTA 3: FICHA / INFO IMDb DE LA OBRA
          ========================================== -->
-    <section id="view-detail" class="hidden space-y-6 animate-fade-in">
+    <section id="view-detail" class="hidden space-y-6">
       <!-- Renderizado dinámicamente por renderDetailView() -->
     </section>
 
@@ -6168,9 +6169,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       let lockedAxis = null; // null | 'x' | 'y'
       let activeEl = null;
       let isAnimating = false;
+      let rafId = null;
+      let pendingVisualX = 0;
+      let pendingOpacity = null;
+
+      const cancelPendingFrame = () => {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      };
 
       const resetStyles = (node) => {
         if (!node) return;
+        node.style.animation = '';
         node.style.transition = '';
         node.style.transform = '';
         node.style.opacity = '';
@@ -6179,6 +6191,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const springBack = (node) => {
         if (!node) return;
+        node.style.animation = 'none';
         node.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
         node.style.transform = 'translateX(0px)';
         node.style.opacity = '1';
@@ -6200,6 +6213,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           tracking = false;
           return;
         }
+        cancelPendingFrame();
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         lastDx = 0;
@@ -6214,9 +6228,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         const dy = e.touches[0].clientY - startY;
 
         if (lockedAxis === null) {
-          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
           if (Math.abs(dx) > Math.abs(dy) * 1.2) {
             lockedAxis = 'x';
+            activeEl.style.animation = 'none';
+            activeEl.style.transition = 'none';
+            activeEl.style.willChange = 'transform, opacity';
           } else {
             lockedAxis = 'y';
             tracking = false;
@@ -6228,14 +6245,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           e.preventDefault();
           lastDx = dx;
           let visualX = dx;
+          let nextOpacity = null;
 
           if (state.currentView === 'detail') {
             if (dx > 0) {
               visualX = dx;
-              activeEl.style.opacity = String(Math.max(0.42, 1 - (dx / 420)));
+              nextOpacity = String(Math.max(0.42, 1 - (dx / 420)));
             } else {
               visualX = dx * 0.22;
-              activeEl.style.opacity = '1';
+              nextOpacity = '1';
             }
           } else if (state.currentView === 'home') {
             // Inicio ↔ Biblioteca: solo hay vista a la derecha (dx < 0)
@@ -6245,13 +6263,26 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             visualX = dx < 0 ? dx * 0.25 : dx;
           }
 
-          activeEl.style.transition = 'none';
-          activeEl.style.willChange = 'transform, opacity';
-          activeEl.style.transform = `translateX(${visualX}px)`;
+          pendingVisualX = visualX;
+          pendingOpacity = nextOpacity;
+          if (rafId === null) {
+            const targetNode = activeEl;
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              if (!tracking || !targetNode) return;
+              targetNode.style.animation = 'none';
+              targetNode.style.transition = 'none';
+              targetNode.style.transform = `translate3d(${pendingVisualX}px, 0, 0)`;
+              if (pendingOpacity !== null) {
+                targetNode.style.opacity = pendingOpacity;
+              }
+            });
+          }
         }
       }, { passive: false });
 
       const finishGesture = () => {
+        cancelPendingFrame();
         if (!tracking || !activeEl) return;
         const el = activeEl;
         const dx = lastDx;
@@ -6271,8 +6302,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (state.currentView === 'detail') {
           if (dx > 85) {
             isAnimating = true;
+            el.style.animation = 'none';
             el.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-            el.style.transform = `translateX(${Math.min(window.innerWidth, 420)}px)`;
+            el.style.transform = `translate3d(${Math.min(window.innerWidth, 420)}px, 0, 0)`;
             el.style.opacity = '0';
             setTimeout(() => {
               resetStyles(el);
@@ -6280,12 +6312,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               switchView(targetView);
               const nextEl = document.getElementById(`view-${targetView}`);
               if (nextEl) {
+                nextEl.style.animation = 'none';
                 nextEl.style.transition = 'none';
-                nextEl.style.transform = 'translateX(-28px)';
+                nextEl.style.transform = 'translate3d(-28px, 0, 0)';
                 nextEl.style.opacity = '0.5';
                 void nextEl.offsetWidth;
                 nextEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-                nextEl.style.transform = 'translateX(0px)';
+                nextEl.style.transform = 'translate3d(0px, 0, 0)';
                 nextEl.style.opacity = '1';
                 setTimeout(() => {
                   resetStyles(nextEl);
@@ -6315,20 +6348,22 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (nextView) {
           isAnimating = true;
           const exitDist = Math.min(window.innerWidth * 0.45, 220);
+          el.style.animation = 'none';
           el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
-          el.style.transform = `translateX(${direction * exitDist}px)`;
+          el.style.transform = `translate3d(${direction * exitDist}px, 0, 0)`;
           el.style.opacity = '0';
           setTimeout(() => {
             resetStyles(el);
             switchView(nextView);
             const nextEl = document.getElementById(`view-${nextView}`);
             if (nextEl) {
+              nextEl.style.animation = 'none';
               nextEl.style.transition = 'none';
-              nextEl.style.transform = `translateX(${-direction * 48}px)`;
+              nextEl.style.transform = `translate3d(${-direction * 48}px, 0, 0)`;
               nextEl.style.opacity = '0.35';
               void nextEl.offsetWidth;
               nextEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
-              nextEl.style.transform = 'translateX(0px)';
+              nextEl.style.transform = 'translate3d(0px, 0, 0)';
               nextEl.style.opacity = '1';
               setTimeout(() => {
                 resetStyles(nextEl);
@@ -6345,6 +6380,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       document.addEventListener('touchend', finishGesture, { passive: true });
       document.addEventListener('touchcancel', () => {
+        cancelPendingFrame();
         if (tracking && activeEl && lockedAxis === 'x') {
           springBack(activeEl);
         }
