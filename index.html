@@ -2,10 +2,16 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexo Cultural">
+  <meta name="theme-color" id="meta-theme-color" content="#110E0B">
   <title>Nexo Cultural — Constelación de Lecturas y Cine</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Tipografías Editoriales: Playfair Display (Literatura), Outfit (Cine LA) e Inter (Cuerpo) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -455,8 +461,9 @@
 
       <!-- Acciones Rápidas -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="openSettingsModal()" title="Exportar / Importar / Sectores" class="p-2 rounded-full text-muted hover:text-cream hover:bg-surface border border-transparent hover:border-white/10 transition-colors">
+        <button onclick="openSettingsModal()" title="Ajustes / Sincronización / Sectores" class="relative p-2 rounded-full text-muted hover:text-cream hover:bg-surface border border-transparent hover:border-white/10 transition-colors">
           <i data-lucide="database" class="w-4 h-4"></i>
+          <span id="header-sync-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-obsidian"></span>
         </button>
         <button onclick="openItemModal()" class="flex items-center gap-1.5 bg-cream text-obsidian hover:bg-ambermuted px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i>
@@ -464,23 +471,47 @@
         </button>
       </div>
     </div>
-
-    <!-- Navegación móvil secundaria -->
-    <div class="lg:hidden flex items-center justify-center gap-2 px-4 pb-2.5">
-      <button onclick="switchView('home')" id="nav-mobile-home" class="nav-mobile-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-obsidian bg-ambermuted">
-        Inicio
-      </button>
-      <button onclick="switchView('library')" id="nav-mobile-library" class="nav-mobile-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-muted hover:text-cream">
-        Biblioteca
-      </button>
-      <button onclick="switchView('map')" id="nav-mobile-map" class="nav-mobile-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-muted hover:text-cream flex items-center gap-1">
-        <i data-lucide="git-fork" class="w-3 h-3"></i> Mapa
-      </button>
-    </div>
   </header>
 
+  <!-- Barra de Navegación Inferior Fija en Móvil (PWA) -->
+  <nav id="mobile-bottom-nav" aria-label="Navegación móvil"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-md border-t border-white/10 pb-[env(safe-area-inset-bottom)] transition-transform duration-300">
+    <div class="grid grid-cols-5 items-center h-16 max-w-lg mx-auto px-1">
+      <button type="button" onclick="toggleDimension()" id="nav-mobile-dim"
+        class="flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted transition-colors">
+        <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5"></i>
+        <span id="nav-mobile-dim-label" class="text-[10px] font-semibold leading-none">Literatura</span>
+      </button>
+
+      <button type="button" onclick="switchView('home')" id="nav-mobile-home"
+        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted transition-colors">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium leading-none">Inicio</span>
+      </button>
+
+      <button type="button" onclick="switchView('library')" id="nav-mobile-library"
+        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors">
+        <i data-lucide="library" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium leading-none">Biblioteca</span>
+      </button>
+
+      <button type="button" onclick="switchView('map')" id="nav-mobile-map"
+        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors">
+        <i data-lucide="git-fork" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium leading-none">Mapa</span>
+      </button>
+
+      <button type="button" onclick="openItemModal()" aria-label="Añadir nueva obra"
+        class="flex flex-col items-center justify-center">
+        <span class="w-11 h-11 rounded-full bg-ambermuted text-obsidian shadow-lg flex items-center justify-center active:scale-95 transition-transform">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+        </span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Contenido Principal -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pt-10 lg:pb-10">
 
     <!-- ==========================================
          VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
@@ -1071,6 +1102,61 @@
           <div id="settings-sectors-list" class="flex flex-wrap gap-2"></div>
         </div>
 
+        <!-- Sincronización en la nube (Supabase: PC ↔ Móvil) -->
+        <div class="border-t border-white/5 pt-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs uppercase tracking-wider text-ambermuted">Sincronización en la nube (Supabase)</label>
+            <span id="supabase-status-badge" class="text-[10px] text-muted bg-obsidian border border-white/10 px-2.5 py-0.5 rounded-full">Sin configurar</span>
+          </div>
+          <p class="text-[11px] text-muted leading-relaxed">
+            Sincroniza tu biblioteca entre PC y móvil con enfoque local-first. Estas credenciales se guardan solo en tu navegador y nunca se exportan en el JSON.
+          </p>
+
+          <div class="space-y-2.5 bg-obsidian/60 border border-white/10 rounded-xl p-3.5">
+            <div>
+              <label class="block text-xs text-cream/90 mb-1">Project URL</label>
+              <input type="url" id="cfg-sb-url" autocomplete="off" placeholder="https://tu-proyecto.supabase.co"
+                class="w-full bg-charcoal border border-white/10 rounded-lg px-3 py-2 text-xs text-cream placeholder:text-muted/50 focus:outline-none focus:border-ambermuted">
+            </div>
+
+            <div>
+              <label class="block text-xs text-cream/90 mb-1">Anon Key</label>
+              <input type="password" id="cfg-sb-key" autocomplete="off" placeholder="eyJhbGciOiJIUzI1NiIs..."
+                class="w-full bg-charcoal border border-white/10 rounded-lg px-3 py-2 text-xs text-cream placeholder:text-muted/50 focus:outline-none focus:border-ambermuted">
+            </div>
+
+            <div>
+              <label class="block text-xs text-cream/90 mb-1">Código personal de sincronización</label>
+              <input type="text" id="cfg-sb-code" autocomplete="off" placeholder="Ej. mi-nexo-privado"
+                class="w-full bg-charcoal border border-white/10 rounded-lg px-3 py-2 text-xs text-cream placeholder:text-muted/50 focus:outline-none focus:border-ambermuted">
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="saveSupabaseConfigFromModal()" class="bg-ambermuted text-obsidian hover:bg-cream px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">
+                Guardar y conectar
+              </button>
+              <button type="button" id="btn-supabase-sync-now" onclick="syncNowWithSupabase()"
+                class="inline-flex items-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-medium text-cream transition-colors">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-ambermuted"></i>
+                <span>Sincronizar ahora</span>
+              </button>
+            </div>
+
+            <p id="supabase-base64-warning" class="hidden text-[11px] text-ambermuted/90 bg-ambermuted/10 border border-ambermuted/30 rounded-lg px-2.5 py-2 leading-snug">
+              Tienes portadas guardadas como imagen local (Base64). Recomendamos usar URLs de portada para mantener la sincronización ligera y rápida.
+            </p>
+
+            <details class="text-[11px] text-muted pt-1">
+              <summary class="cursor-pointer hover:text-cream select-none">Ver SQL de la tabla en Supabase (<code class="text-cream/80">nexo_sync</code>)</summary>
+              <pre class="mt-2 p-2.5 rounded-lg bg-charcoal border border-white/10 text-[10px] text-cream/85 overflow-x-auto select-all">create table if not exists nexo_sync (
+  sync_code text primary key,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);</pre>
+            </details>
+          </div>
+        </div>
+
         <!-- Exportar / Importar JSON -->
         <div class="border-t border-white/5 pt-5 space-y-3">
           <label class="block text-xs uppercase tracking-wider text-ambermuted">Copia de seguridad local</label>
@@ -1132,7 +1218,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-3">
-            <div id="review-stars-picker" class="flex items-center gap-1 select-none" onmouseleave="renderReviewStarsPicker(reviewModalRating)">
+            <div id="review-stars-picker" class="flex items-center gap-1 select-none" onpointerleave="if(event.pointerType==='mouse') renderReviewStarsPicker(reviewModalRating)">
               <!-- 5 estrellas con zonas izquierda (.5) y derecha (1.0) -->
             </div>
             <button type="button" onclick="setReviewRating(0)" class="text-[11px] text-muted hover:text-cream px-2 py-1 rounded-lg hover:bg-surface transition-colors">
@@ -1186,7 +1272,7 @@
   </div>
 
   <!-- Contenedor de Toast (Notificaciones) -->
-  <div id="toast" class="fixed bottom-6 right-6 z-[70] hidden bg-charcoal border border-ambermuted/40 text-cream px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs font-medium animate-fade-in">
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-[70] hidden bg-charcoal border border-ambermuted/40 text-cream px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs font-medium animate-fade-in max-w-[calc(100vw-2rem)]">
     <i data-lucide="check-circle" class="w-4 h-4 text-ambermuted shrink-0"></i>
     <span id="toast-msg"></span>
     <button type="button" id="toast-action" class="hidden ml-1 px-2.5 py-1 rounded-full bg-ambermuted text-obsidian hover:bg-cream text-[11px] font-semibold transition-colors shrink-0"></button>
@@ -1353,12 +1439,14 @@
     const DIM_STORAGE_KEY = 'nexo_cultural_dimension_v1';
     const API_CONFIG_KEY = 'nexo_cultural_api_config_v1';
     const AFFINITY_STORAGE_KEY = 'nexo_cultural_affinity_v1';
+    const SUPABASE_CONFIG_KEY = 'nexo_cultural_supabase_v1';
     const DAY_MS = 24 * 60 * 60 * 1000;
     const WEEK_MS = 7 * DAY_MS;
 
     let state = {
       sectors: cloneDefaultSectors(),
       items: [...DEFAULT_ITEMS],
+      deletedIds: {}, // { [itemId]: deletedAtTimestamp }
       dimension: 'Literatura', // 'Literatura' | 'Cine'
       showBridges: false,
       recommenderMode: 'for_you', // 'for_you' | 'thread' | 'fresh' | 'forgotten' | 'refugio'
@@ -1370,16 +1458,37 @@
       activeTagFilter: '',
       activeSagaFilter: '',
       userAffinity: { tags: {}, sectors: {} },
+      affinityUpdatedAt: 0,
       apiConfig: {
         tmdbKey: '',
         omdbKey: '',
         googleBooksKey: '',
         movieLang: 'en-US'
+      },
+      supabaseConfig: {
+        url: '',
+        anonKey: '',
+        syncCode: ''
+      },
+      supabaseSync: {
+        status: 'unconfigured', // 'unconfigured' | 'connected' | 'syncing' | 'error'
+        lastSyncAt: 0,
+        error: ''
       }
     };
 
     function isRefugioItem(item) {
       return Boolean(item && (item.isRefugio || item.safePlace));
+    }
+
+    function normalizeDeletedIds(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object') return out;
+      Object.entries(raw).forEach(([id, ts]) => {
+        const n = Number(ts);
+        if (id && Number.isFinite(n) && n > 0) out[String(id)] = n;
+      });
+      return out;
     }
 
     function normalizeItemModel(item, fallbackIdx = 0) {
@@ -1403,6 +1512,10 @@
         }
       }
 
+      const updatedAt = Number.isFinite(Number(item.updatedAt)) && Number(item.updatedAt) > 0
+        ? Number(item.updatedAt)
+        : Math.max(addedAt, completedAt || 0);
+
       const rawSaga = String(item.saga || '').trim();
       const parsedOrder = Number(item.sagaOrder);
       const sagaOrder = rawSaga && Number.isInteger(parsedOrder) && parsedOrder >= 1 ? parsedOrder : null;
@@ -1413,6 +1526,7 @@
         sagaOrder,
         addedAt,
         completedAt,
+        updatedAt,
         isRefugio: refugio,
         safePlace: refugio,
         skipCount: Number.isFinite(Number(item.skipCount)) ? Math.max(0, Number(item.skipCount)) : 0,
@@ -1439,10 +1553,12 @@
       return safe;
     }
 
-    function saveUserAffinity() {
+    function saveUserAffinity(skipPush = false) {
+      state.affinityUpdatedAt = Date.now();
       try {
         localStorage.setItem(AFFINITY_STORAGE_KEY, JSON.stringify(state.userAffinity));
       } catch (e) {}
+      if (!skipPush) scheduleSupabasePush();
     }
 
     function recordAffinityFeedback(item, action) {
@@ -1532,13 +1648,17 @@
           if (parsed.items && Array.isArray(parsed.items)) {
             state.items = parsed.items.map((it, idx) => normalizeItemModel(it, idx));
             state.sectors = normalizeSectorsModel(parsed.sectors, state.items);
+            state.deletedIds = normalizeDeletedIds(parsed.deletedIds);
+            state.affinityUpdatedAt = Number(parsed.affinityUpdatedAt) || 0;
           } else {
             state.items = DEFAULT_ITEMS.map((it, idx) => normalizeItemModel(it, idx));
             state.sectors = cloneDefaultSectors();
+            state.deletedIds = {};
           }
         } else {
           state.items = DEFAULT_ITEMS.map((it, idx) => normalizeItemModel(it, idx));
           state.sectors = cloneDefaultSectors();
+          state.deletedIds = {};
         }
         const savedDim = localStorage.getItem(DIM_STORAGE_KEY);
         if (savedDim === 'Literatura' || savedDim === 'Cine') {
@@ -1558,6 +1678,18 @@
             movieLang: ['en-US', 'es-ES', 'both'].includes(parsedApi.movieLang) ? parsedApi.movieLang : 'en-US'
           };
         }
+        const savedSb = localStorage.getItem(SUPABASE_CONFIG_KEY);
+        if (savedSb) {
+          const parsedSb = JSON.parse(savedSb);
+          state.supabaseConfig = {
+            url: String(parsedSb.url || '').trim(),
+            anonKey: String(parsedSb.anonKey || '').trim(),
+            syncCode: String(parsedSb.syncCode || '').trim()
+          };
+          if (isSupabaseConfigured()) {
+            state.supabaseSync.status = 'connected';
+          }
+        }
       } catch (e) {
         console.warn("No se pudo leer localStorage, usando datos por defecto.", e);
         state.items = DEFAULT_ITEMS.map((it, idx) => normalizeItemModel(it, idx));
@@ -1572,14 +1704,19 @@
       }
     }
 
-    function saveState() {
+    function saveState(options = {}) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           sectors: state.sectors,
-          items: state.items
+          items: state.items,
+          deletedIds: state.deletedIds,
+          affinityUpdatedAt: state.affinityUpdatedAt
         }));
       } catch (e) {
         showToast("Error al guardar localmente");
+      }
+      if (!options.skipCloudPush) {
+        scheduleSupabasePush();
       }
     }
 
@@ -1590,9 +1727,15 @@
       const isLit = state.dimension === 'Literatura';
       const apply = () => {
         document.body.setAttribute('data-dimension', state.dimension);
+        const themeMeta = document.getElementById('meta-theme-color');
+        if (themeMeta) themeMeta.setAttribute('content', isLit ? '#110E0B' : '#13091F');
         document.getElementById('brand-subtitle').textContent = `Dimensión · ${state.dimension}`;
         document.getElementById('brand-icon').setAttribute('data-lucide', isLit ? 'book-open' : 'clapperboard');
         document.getElementById('add-btn-label').textContent = isLit ? 'Añadir libro' : 'Añadir película';
+        const mobDimIcon = document.getElementById('nav-mobile-dim-icon');
+        const mobDimLabel = document.getElementById('nav-mobile-dim-label');
+        if (mobDimIcon) mobDimIcon.setAttribute('data-lucide', isLit ? 'book-open' : 'clapperboard');
+        if (mobDimLabel) mobDimLabel.textContent = isLit ? 'Literatura' : 'Cine';
 
         const btnLit = document.getElementById('dim-btn-lit');
         const btnCine = document.getElementById('dim-btn-cine');
@@ -1645,6 +1788,10 @@
       } else {
         apply();
       }
+    }
+
+    function toggleDimension() {
+      setDimension(state.dimension === 'Literatura' ? 'Cine' : 'Literatura');
     }
 
     function setDimension(dim, silent = false) {
@@ -1834,10 +1981,16 @@
         const mbtn = document.getElementById(`nav-mobile-${v}`);
         if (mbtn) {
           mbtn.className = v === view
-            ? 'nav-mobile-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-obsidian bg-ambermuted flex items-center gap-1'
-            : 'nav-mobile-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-muted hover:text-cream flex items-center gap-1';
+            ? 'nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted font-semibold transition-colors'
+            : 'nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors';
         }
       });
+
+      const mobileBar = document.getElementById('mobile-bottom-nav');
+      if (mobileBar) {
+        if (view === 'detail') mobileBar.classList.add('hidden');
+        else mobileBar.classList.remove('hidden');
+      }
 
       document.getElementById(`view-${view}`).classList.remove('hidden');
 
@@ -1936,6 +2089,7 @@
           updated = true;
         }
         if (updated) {
+          item.updatedAt = Date.now();
           saveState();
           renderDetailView();
           showToast('Información actualizada desde la API');
@@ -2624,6 +2778,7 @@
       } else {
         item.status = 'En curso';
         item.cooldownUntil = 0;
+        item.updatedAt = Date.now();
         saveState();
         refreshAllViews(id);
         showToast(`"${item.title}" → ${getStatusLabel('En curso', item.type)}`);
@@ -2635,6 +2790,7 @@
       if (!item) return;
       item.skipCount = (Number(item.skipCount) || 0) + 1;
       item.cooldownUntil = Date.now() + 48 * 60 * 60 * 1000; // Cooldown 48h
+      item.updatedAt = Date.now();
       recordAffinityFeedback(item, 'skip');
       saveState();
       state.recSeed = Math.random();
@@ -4687,6 +4843,7 @@
                 if (!item.synopsis && det.synopsis) item.synopsis = det.synopsis;
               }
             }
+            item.updatedAt = Date.now();
             found++;
             saveState();
           }
@@ -4987,6 +5144,7 @@
         completedAt: newStatus === 'Completado'
           ? (existingItem && existingItem.completedAt ? existingItem.completedAt : Date.now())
           : (existingItem ? existingItem.completedAt || null : null),
+        updatedAt: Date.now(),
         skipCount: existingItem ? (Number(existingItem.skipCount) || 0) : 0,
         cooldownUntil: existingItem ? (Number(existingItem.cooldownUntil) || 0) : 0,
         tags,
@@ -5009,6 +5167,9 @@
         state.items.unshift(data);
         showToast("Obra añadida a tu Nexo");
       }
+      if (state.deletedIds && state.deletedIds[data.id]) {
+        delete state.deletedIds[data.id];
+      }
 
       saveState();
       closeItemModal();
@@ -5025,6 +5186,12 @@
       const { item, index, referencingIds } = lastDeletedSnapshot;
       lastDeletedSnapshot = null;
 
+      const now = Date.now();
+      item.updatedAt = now;
+      if (state.deletedIds && state.deletedIds[item.id]) {
+        delete state.deletedIds[item.id];
+      }
+
       const insertIdx = Math.max(0, Math.min(index, state.items.length));
       state.items.splice(insertIdx, 0, item);
 
@@ -5035,6 +5202,7 @@
             if (!Array.isArray(other.connectedIds)) other.connectedIds = [];
             if (!other.connectedIds.includes(item.id)) {
               other.connectedIds.push(item.id);
+              other.updatedAt = now;
             }
           }
         });
@@ -5055,6 +5223,7 @@
     function deleteItem(id) {
       const idx = state.items.findIndex(i => i.id === id);
       if (idx === -1) return;
+      const now = Date.now();
       const item = state.items[idx];
       const referencingIds = state.items
         .filter(i => i.id !== id && Array.isArray(i.connectedIds) && i.connectedIds.includes(id))
@@ -5066,10 +5235,18 @@
         referencingIds
       };
 
-      state.items = state.items.filter(i => i.id !== id).map(i => ({
-        ...i,
-        connectedIds: (i.connectedIds || []).filter(cid => cid !== id)
-      }));
+      if (!state.deletedIds) state.deletedIds = {};
+      state.deletedIds[id] = now;
+
+      state.items = state.items.filter(i => i.id !== id).map(i => {
+        const hadConn = Array.isArray(i.connectedIds) && i.connectedIds.includes(id);
+        if (!hadConn) return i;
+        return {
+          ...i,
+          connectedIds: i.connectedIds.filter(cid => cid !== id),
+          updatedAt: now
+        };
+      });
       saveState();
       showToast(`"${item.title}" eliminada`, {
         actionLabel: 'Deshacer',
@@ -5192,10 +5369,10 @@
         html += `
           <div class="relative w-8 h-8 flex items-center justify-center">
             <svg width="28" height="28" viewBox="0 0 24 24" class="pointer-events-none transition-transform">${svgInner}</svg>
-            <button type="button" onmouseenter="renderReviewStarsPicker(${halfVal})" onclick="setReviewRating(${halfVal})"
+            <button type="button" onpointerenter="if(event.pointerType==='mouse') renderReviewStarsPicker(${halfVal})" onclick="setReviewRating(${halfVal})"
               title="${formatRatingNumber(halfVal)} estrellas" aria-label="${halfVal} estrellas"
               class="absolute inset-y-0 left-0 w-1/2 cursor-pointer"></button>
-            <button type="button" onmouseenter="renderReviewStarsPicker(${i})" onclick="setReviewRating(${i})"
+            <button type="button" onpointerenter="if(event.pointerType==='mouse') renderReviewStarsPicker(${i})" onclick="setReviewRating(${i})"
               title="${formatRatingNumber(i)} estrellas" aria-label="${i} estrellas"
               class="absolute inset-y-0 right-0 w-1/2 cursor-pointer"></button>
           </div>
@@ -5262,6 +5439,7 @@
 
       item.safePlace = safeVal;
       item.isRefugio = safeVal;
+      item.updatedAt = Date.now();
 
       if (reviewModalRating >= 3.5) recordAffinityFeedback(item, 'complete_fav');
       if (safeVal && !wasRefugio) recordAffinityFeedback(item, 'refugio');
@@ -5278,8 +5456,10 @@
       const id = document.getElementById('review-item-id').value;
       const item = state.items.find(i => i.id === id);
       if (!item) return;
+      const now = Date.now();
       item.status = 'Completado';
-      item.completedAt = Date.now();
+      item.completedAt = now;
+      item.updatedAt = now;
       item.isRevisit = false;
       const safeVal = Boolean(document.getElementById('review-safeplace').checked);
       const wasRefugio = isRefugioItem(item);
@@ -5296,6 +5476,7 @@
       const item = state.items.find(i => i.id === itemId);
       if (!item || !Array.isArray(item.reviews)) return;
       item.reviews = item.reviews.filter(r => r.id !== reviewId);
+      item.updatedAt = Date.now();
       saveState();
       refreshAllViews(itemId);
       showToast('Valoración eliminada');
@@ -5307,6 +5488,7 @@
       const next = !isRefugioItem(item);
       item.safePlace = next;
       item.isRefugio = next;
+      item.updatedAt = Date.now();
       if (next) recordAffinityFeedback(item, 'refugio');
       saveState();
       refreshAllViews(id);
@@ -5320,6 +5502,7 @@
       item.priority = 'Baja'; // Siempre vuelve con prioridad Baja automáticamente (editable luego)
       item.isRevisit = true;
       item.cooldownUntil = 0;
+      item.updatedAt = Date.now();
       recordAffinityFeedback(item, 'start');
       saveState();
       refreshAllViews(id);
@@ -5351,6 +5534,7 @@
         item.cooldownUntil = 0;
       }
       item.status = newStatus;
+      item.updatedAt = Date.now();
       saveState();
       showToast(`"${item.title}" → ${getStatusLabel(newStatus, item.type)}`);
       refreshAllViews(id);
@@ -5709,6 +5893,7 @@
     function openSettingsModal(focusSection = null) {
       settingsSectorDim = state.dimension;
       renderApiConfigFields();
+      renderSupabaseConfigFields();
       renderSettingsSectors();
       const statusEl = document.getElementById('autofill-status');
       if (statusEl) statusEl.classList.add('hidden');
@@ -5772,9 +5957,11 @@
       const fallbackSector = remaining[0];
       let movedCount = 0;
 
+      const now = Date.now();
       state.items.forEach(item => {
         if (item.type === dimType && item.sector === sectorName) {
           item.sector = fallbackSector;
+          item.updatedAt = now;
           movedCount++;
         }
       });
@@ -5796,14 +5983,16 @@
     }
 
     function resetRecommenderLearning() {
+      const now = Date.now();
       state.items.forEach(item => {
+        if (item.cooldownUntil || item.skipCount) item.updatedAt = now;
         item.cooldownUntil = 0;
         item.skipCount = 0;
       });
       state.userAffinity = { tags: {}, sectors: {} };
       state.recSeed = Math.random();
       saveState();
-      saveUserAffinity();
+      saveUserAffinity(true);
       refreshRecommendation(false);
       showToast('Cooldowns y perfil de afinidad reiniciados');
     }
@@ -5829,7 +6018,13 @@
     }
 
     function exportJSON() {
-      const blob = new Blob([JSON.stringify({ sectors: state.sectors, items: state.items, userAffinity: state.userAffinity }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({
+        sectors: state.sectors,
+        items: state.items,
+        deletedIds: state.deletedIds,
+        userAffinity: state.userAffinity,
+        affinityUpdatedAt: state.affinityUpdatedAt
+      }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -5849,9 +6044,11 @@
           if (data.items && Array.isArray(data.items)) {
             state.items = data.items.map((it, idx) => normalizeItemModel(it, idx));
             state.sectors = normalizeSectorsModel(data.sectors, state.items);
+            state.deletedIds = normalizeDeletedIds(data.deletedIds);
             if (data.userAffinity) {
               state.userAffinity = normalizeAffinity(data.userAffinity);
-              saveUserAffinity();
+              state.affinityUpdatedAt = Number(data.affinityUpdatedAt) || Date.now();
+              saveUserAffinity(true);
             }
             saveState();
             closeSettingsModal();
@@ -5870,15 +6067,446 @@
     function resetDemoData() {
       state.sectors = cloneDefaultSectors();
       state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS)).map((it, idx) => normalizeItemModel(it, idx));
+      state.deletedIds = {};
       state.userAffinity = { tags: {}, sectors: {} };
       state.selectedNodeId = null;
       saveState();
-      saveUserAffinity();
+      saveUserAffinity(true);
       closeSettingsModal();
       populateSectorSelects();
       renderHome();
       renderLibrary();
       showToast("Datos de ejemplo restaurados");
+    }
+
+    /* =====================================================================
+       FUSIÓN SIN PÉRDIDA DE DATOS Y SINCRONIZACIÓN BIDIRECCIONAL SUPABASE
+       ===================================================================== */
+    let supabaseClientInstance = null;
+    let supabaseClientSig = '';
+    let supabasePushTimer = null;
+    let lastVisibilityPullAt = 0;
+
+    function isSupabaseConfigured() {
+      const c = state.supabaseConfig || {};
+      return Boolean(c.url && c.anonKey && c.syncCode);
+    }
+
+    function getSupabaseClient() {
+      if (!isSupabaseConfigured()) return null;
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+      const { url, anonKey } = state.supabaseConfig;
+      const sig = `${url}|${anonKey}`;
+      if (!supabaseClientInstance || supabaseClientSig !== sig) {
+        supabaseClientInstance = window.supabase.createClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        supabaseClientSig = sig;
+      }
+      return supabaseClientInstance;
+    }
+
+    function hasBase64Covers() {
+      return state.items.some(i => typeof i.coverUrl === 'string' && i.coverUrl.startsWith('data:image/'));
+    }
+
+    function formatRelativeSyncTime(ts) {
+      if (!ts) return '';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 15) return 'hace unos segundos';
+      if (diffSec < 60) return `hace ${diffSec} s`;
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `hace ${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      return `hace ${hrs} h`;
+    }
+
+    function updateSupabaseStatusUI() {
+      const badge = document.getElementById('supabase-status-badge');
+      const dot = document.getElementById('header-sync-dot');
+      const warn = document.getElementById('supabase-base64-warning');
+      const configured = isSupabaseConfigured();
+
+      if (warn) {
+        if (configured && hasBase64Covers()) warn.classList.remove('hidden');
+        else warn.classList.add('hidden');
+      }
+
+      if (dot) {
+        if (configured && state.supabaseSync.status !== 'error') dot.classList.remove('hidden');
+        else dot.classList.add('hidden');
+      }
+
+      if (!badge) return;
+      if (!configured) {
+        badge.textContent = 'Sin configurar';
+        return;
+      }
+      if (state.supabaseSync.status === 'syncing') {
+        badge.textContent = 'Sincronizando...';
+      } else if (state.supabaseSync.status === 'error') {
+        badge.textContent = state.supabaseSync.error ? `Error · ${state.supabaseSync.error}` : 'Error de conexión';
+      } else if (state.supabaseSync.lastSyncAt) {
+        badge.textContent = `Conectado · Última sincronización ${formatRelativeSyncTime(state.supabaseSync.lastSyncAt)}`;
+      } else {
+        badge.textContent = 'Conectado';
+      }
+    }
+
+    function renderSupabaseConfigFields() {
+      const c = state.supabaseConfig || {};
+      const urlEl = document.getElementById('cfg-sb-url');
+      const keyEl = document.getElementById('cfg-sb-key');
+      const codeEl = document.getElementById('cfg-sb-code');
+      if (urlEl) urlEl.value = c.url || '';
+      if (keyEl) keyEl.value = c.anonKey || '';
+      if (codeEl) codeEl.value = c.syncCode || '';
+      updateSupabaseStatusUI();
+    }
+
+    function mergeRemoteState(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') {
+        return { changed: false, needsPushBack: false };
+      }
+
+      const localDeleted = normalizeDeletedIds(state.deletedIds);
+      const remoteDeleted = normalizeDeletedIds(remoteData.deletedIds);
+      const mergedDeleted = { ...localDeleted };
+      Object.entries(remoteDeleted).forEach(([id, ts]) => {
+        mergedDeleted[id] = Math.max(mergedDeleted[id] || 0, ts);
+      });
+
+      const localMap = new Map();
+      state.items.forEach((it, idx) => {
+        const norm = normalizeItemModel(it, idx);
+        localMap.set(norm.id, norm);
+      });
+
+      const remoteMap = new Map();
+      const remoteItemsArr = Array.isArray(remoteData.items) ? remoteData.items : [];
+      remoteItemsArr.forEach((it, idx) => {
+        if (!it || !it.id) return;
+        const norm = normalizeItemModel(it, idx);
+        remoteMap.set(norm.id, norm);
+      });
+
+      const allIds = new Set([...localMap.keys(), ...remoteMap.keys()]);
+      const mergedItems = [];
+      let localWonAny = false;
+      let remoteWonAny = false;
+
+      allIds.forEach(id => {
+        const loc = localMap.get(id) || null;
+        const rem = remoteMap.get(id) || null;
+        const delTs = mergedDeleted[id] || 0;
+
+        let winner = null;
+        if (loc && rem) {
+          if ((rem.updatedAt || 0) > (loc.updatedAt || 0)) {
+            winner = rem;
+            remoteWonAny = true;
+          } else {
+            winner = loc;
+            if ((loc.updatedAt || 0) > (rem.updatedAt || 0)) localWonAny = true;
+          }
+        } else if (rem) {
+          winner = rem;
+          remoteWonAny = true;
+        } else if (loc) {
+          winner = loc;
+          localWonAny = true;
+        }
+
+        if (!winner) return;
+
+        // Si el borrado es más reciente que updatedAt, se mantiene borrado
+        if (delTs > (winner.updatedAt || 0)) {
+          if (loc && (localDeleted[id] || 0) < delTs) remoteWonAny = true;
+          if (rem && (remoteDeleted[id] || 0) < delTs) localWonAny = true;
+          return;
+        }
+
+        // Si la obra fue restaurada o editada después del borrado, limpiar tombstone obsoleto
+        if (delTs > 0 && (winner.updatedAt || 0) >= delTs) {
+          delete mergedDeleted[id];
+        }
+        mergedItems.push(winner);
+      });
+
+      // Mantener orden natural por fecha de creación más reciente
+      mergedItems.sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+
+      // Fusionar sectores sin duplicados por dimensión
+      const remoteSectors = normalizeSectorsModel(remoteData.sectors, mergedItems);
+      const localSectors = normalizeSectorsModel(state.sectors, mergedItems);
+      const mergedSectors = {
+        Literatura: [...new Set([...localSectors.Literatura, ...remoteSectors.Literatura])],
+        Cine: [...new Set([...localSectors.Cine, ...remoteSectors.Cine])]
+      };
+
+      // Fusionar userAffinity (priorizando el más reciente o combinando claves faltantes)
+      const locAff = normalizeAffinity(state.userAffinity);
+      const remAff = normalizeAffinity(remoteData.userAffinity);
+      const remAffTs = Number(remoteData.affinityUpdatedAt) || 0;
+      const locAffTs = Number(state.affinityUpdatedAt) || 0;
+      const mergedAffinity = { tags: {}, sectors: {} };
+      const mergeAffDict = (a, b, preferB) => {
+        const res = {};
+        const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+        keys.forEach(k => {
+          const hasA = Object.prototype.hasOwnProperty.call(a, k);
+          const hasB = Object.prototype.hasOwnProperty.call(b, k);
+          if (hasA && hasB) res[k] = preferB ? b[k] : a[k];
+          else res[k] = hasA ? a[k] : b[k];
+        });
+        return res;
+      };
+      const preferRemAff = remAffTs > locAffTs;
+      mergedAffinity.tags = mergeAffDict(locAff.tags, remAff.tags, preferRemAff);
+      mergedAffinity.sectors = mergeAffDict(locAff.sectors, remAff.sectors, preferRemAff);
+
+      const prevSig = JSON.stringify({ items: state.items, sectors: state.sectors, deletedIds: state.deletedIds });
+      const nextSig = JSON.stringify({ items: mergedItems, sectors: mergedSectors, deletedIds: mergedDeleted });
+      const changed = prevSig !== nextSig;
+
+      state.items = mergedItems;
+      state.sectors = mergedSectors;
+      state.deletedIds = mergedDeleted;
+      state.userAffinity = mergedAffinity;
+      state.affinityUpdatedAt = Math.max(locAffTs, remAffTs);
+
+      saveUserAffinity(true);
+      saveState({ skipCloudPush: true });
+
+      return {
+        changed,
+        needsPushBack: localWonAny || (mergedItems.length !== remoteItemsArr.length)
+      };
+    }
+
+    function scheduleSupabasePush() {
+      if (!isSupabaseConfigured()) return;
+      clearTimeout(supabasePushTimer);
+      supabasePushTimer = setTimeout(() => {
+        pushToSupabase(true);
+      }, 1500);
+    }
+
+    async function pushToSupabase(silent = true) {
+      const client = getSupabaseClient();
+      if (!client) return false;
+
+      state.supabaseSync.status = 'syncing';
+      state.supabaseSync.error = '';
+      updateSupabaseStatusUI();
+
+      try {
+        const payload = {
+          items: state.items,
+          sectors: state.sectors,
+          deletedIds: state.deletedIds,
+          userAffinity: state.userAffinity,
+          affinityUpdatedAt: state.affinityUpdatedAt
+        };
+        const { error } = await client
+          .from('nexo_sync')
+          .upsert({
+            sync_code: state.supabaseConfig.syncCode,
+            payload,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'sync_code' });
+
+        if (error) throw error;
+
+        state.supabaseSync.status = 'connected';
+        state.supabaseSync.lastSyncAt = Date.now();
+        updateSupabaseStatusUI();
+        if (!silent) {
+          if (hasBase64Covers()) {
+            showToast('Sincronizado (consejo: usa URLs en vez de imágenes Base64 para sincronizar más rápido)', { duration: 4800 });
+          } else {
+            showToast('Sincronización completada con Supabase');
+          }
+        }
+        return true;
+      } catch (err) {
+        state.supabaseSync.status = 'error';
+        state.supabaseSync.error = (err && err.message) ? String(err.message).slice(0, 42) : 'Fallo al subir';
+        updateSupabaseStatusUI();
+        if (!silent) showToast(`Error al sincronizar: ${state.supabaseSync.error}`);
+        return false;
+      }
+    }
+
+    async function pullAndMergeFromSupabase(silent = true) {
+      const client = getSupabaseClient();
+      if (!client) return false;
+
+      state.supabaseSync.status = 'syncing';
+      state.supabaseSync.error = '';
+      updateSupabaseStatusUI();
+
+      try {
+        const { data, error } = await client
+          .from('nexo_sync')
+          .select('payload, updated_at')
+          .eq('sync_code', state.supabaseConfig.syncCode)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.payload) {
+          const { changed, needsPushBack } = mergeRemoteState(data.payload);
+          if (changed) {
+            populateSectorSelects();
+            refreshAllViews();
+            if (!document.getElementById('settings-modal').classList.contains('hidden')) {
+              renderSettingsSectors();
+            }
+          }
+          if (needsPushBack) {
+            await pushToSupabase(true);
+          } else {
+            state.supabaseSync.status = 'connected';
+            state.supabaseSync.lastSyncAt = Date.now();
+            updateSupabaseStatusUI();
+          }
+        } else {
+          // Primera vez con este sync_code: subir estado local actual
+          await pushToSupabase(true);
+        }
+
+        if (!silent) {
+          if (hasBase64Covers()) {
+            showToast('Sincronizado · Usa URLs de portada en lugar de Base64 para mayor rapidez', { duration: 4800 });
+          } else {
+            showToast('Biblioteca sincronizada con la nube');
+          }
+        }
+        return true;
+      } catch (err) {
+        state.supabaseSync.status = 'error';
+        state.supabaseSync.error = (err && err.message) ? String(err.message).slice(0, 42) : 'Fallo al conectar';
+        updateSupabaseStatusUI();
+        if (!silent) showToast(`Error de Supabase: ${state.supabaseSync.error}`);
+        return false;
+      }
+    }
+
+    async function saveSupabaseConfigFromModal() {
+      const url = (document.getElementById('cfg-sb-url')?.value || '').trim().replace(/\/+$/, '');
+      const anonKey = (document.getElementById('cfg-sb-key')?.value || '').trim();
+      const syncCode = (document.getElementById('cfg-sb-code')?.value || '').trim();
+
+      state.supabaseConfig = { url, anonKey, syncCode };
+      supabaseClientInstance = null;
+      supabaseClientSig = '';
+
+      try {
+        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(state.supabaseConfig));
+      } catch (e) {}
+
+      if (!isSupabaseConfigured()) {
+        state.supabaseSync = { status: 'unconfigured', lastSyncAt: 0, error: '' };
+        updateSupabaseStatusUI();
+        showToast('Sincronización en la nube desactivada');
+        return;
+      }
+
+      if (!window.supabase) {
+        state.supabaseSync.status = 'error';
+        state.supabaseSync.error = 'SDK no cargado';
+        updateSupabaseStatusUI();
+        showToast('No se pudo cargar el SDK de Supabase (revisa tu conexión)');
+        return;
+      }
+
+      await pullAndMergeFromSupabase(false);
+    }
+
+    async function syncNowWithSupabase() {
+      if (!isSupabaseConfigured()) {
+        showToast('Introduce URL, Anon Key y código de sincronización primero');
+        return;
+      }
+      const btn = document.getElementById('btn-supabase-sync-now');
+      if (btn) btn.disabled = true;
+      try {
+        await pullAndMergeFromSupabase(false);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    /* =====================================================================
+       GESTOS TÁCTILES (Swipe horizontal móvil)
+       ===================================================================== */
+    function isInsideHorizontalScroll(el) {
+      let cur = el;
+      while (cur && cur !== document.body && cur.nodeType === 1) {
+        if (cur.id === 'graph-canvas') return true;
+        if (cur.scrollWidth > cur.clientWidth + 6) {
+          const style = window.getComputedStyle(cur);
+          if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function initTouchGestures() {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchActive = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) {
+          touchActive = false;
+          return;
+        }
+        if (hasAnyModalOpen()) {
+          touchActive = false;
+          return;
+        }
+        const target = e.target;
+        if (isEditableElement(target) || isInsideHorizontalScroll(target)) {
+          touchActive = false;
+          return;
+        }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchActive = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!touchActive || !e.changedTouches || e.changedTouches.length === 0) return;
+        touchActive = false;
+        if (hasAnyModalOpen()) return;
+
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+
+        if (Math.abs(dx) <= 65 || Math.abs(dx) <= Math.abs(dy) * 1.6) return;
+
+        // En la Ficha: deslizar de izquierda a derecha vuelve atrás
+        if (state.currentView === 'detail') {
+          if (dx > 65) {
+            switchView(state.previousView || 'library');
+          }
+          return;
+        }
+
+        // En vistas principales: home ↔ library ↔ map
+        const order = ['home', 'library', 'map'];
+        const curIdx = order.indexOf(state.currentView);
+        if (curIdx === -1) return;
+
+        if (dx < -65 && curIdx < order.length - 1) {
+          switchView(order[curIdx + 1]);
+        } else if (dx > 65 && curIdx > 0) {
+          switchView(order[curIdx - 1]);
+        }
+      }, { passive: true });
     }
 
     /* =====================================================================
@@ -5966,7 +6594,24 @@
       populateSectorSelects();
       applyDimensionUI(false);
       initGlobalInteractions();
+      initTouchGestures();
+      updateSupabaseStatusUI();
       lucide.createIcons();
+
+      // Sincronización inicial en segundo plano (local-first, sin bloquear la interfaz)
+      if (isSupabaseConfigured()) {
+        pullAndMergeFromSupabase(true);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isSupabaseConfigured()) {
+          const now = Date.now();
+          if (now - lastVisibilityPullAt > 4000) {
+            lastVisibilityPullAt = now;
+            pullAndMergeFromSupabase(true);
+          }
+        }
+      });
     });
   </script>
 </body>
