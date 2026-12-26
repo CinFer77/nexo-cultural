@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nexo Cultural">
   <meta name="theme-color" id="meta-theme-color" content="#110E0B">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23110E0B'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='12.5' fill='none' stroke='%23D8A24A' stroke-opacity='0.55' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D8A24A' stroke-opacity='0.28' stroke-width='1' stroke-dasharray='2 3'/%3E%3Cpath d='M32 6L33.5 11.5L39 13L33.5 14.5L32 20L30.5 14.5L25 13L30.5 11.5Z' fill='%23F3D59B'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-weight='600' font-size='22' letter-spacing='1' fill='%23D8A24A'%3ENC%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" id="ios-app-icon" sizes="180x180" href="">
   <title>Nexo Cultural — Constelación de Lecturas y Cine</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -166,6 +168,9 @@
 
     /* Degradado dorado latón en acentos de Literatura */
     body[data-dimension="Literatura"] .lit-amber-text {
+      display: inline-block;
+      padding-right: 0.14em;
+      margin-right: -0.06em;
       background: linear-gradient(95deg, #F3D59B 0%, #D8A24A 52%, #C86D4B 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -190,6 +195,9 @@
 
     /* Toque GTA VI Sunset Gradient en acentos clave de Cine */
     body[data-dimension="Cine"] .cine-sunset-text {
+      display: inline-block;
+      padding-right: 0.14em;
+      margin-right: -0.06em;
       background: linear-gradient(95deg, #FF528E 0%, #FF9654 52%, #FFE066 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -236,24 +244,28 @@
     }
     .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
 
-    /* Portal de Dimensión: coreografía rápida ~420ms */
+    /* Portal de Dimensión: coreografía pausada y fluida ~580ms (solo transform y opacity, 60 fps en iOS) */
     main {
       position: relative;
       z-index: 10;
       touch-action: pan-y;
-      transition: opacity 0.23s ease, transform 0.23s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      transition: opacity 0.34s ease-out, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
     body.dim-phase-out main {
-      opacity: 0.45;
-      transform: scale(0.975);
-      transition: opacity 0.19s ease-out, transform 0.19s cubic-bezier(0.32, 0, 0.67, 0);
+      opacity: 0.42;
+      transform: translate3d(0, 0, 0) scale(0.978);
+      transition: opacity 0.24s ease-out, transform 0.24s cubic-bezier(0.32, 0, 0.67, 0);
     }
     body.dim-phase-in-start main {
       opacity: 0.72;
-      transform: scale(1.015);
+      transform: translate3d(0, 0, 0) scale(1.012);
       transition: none;
     }
 
+    #dimension-portal-overlay {
+      will-change: opacity;
+    }
     #dimension-portal-wave {
       position: absolute;
       left: var(--portal-x, 50%);
@@ -264,14 +276,14 @@
       margin-top: -120vmax;
       border-radius: 9999px;
       will-change: transform, opacity;
-      transform: scale(0.02);
+      transform: translate3d(0, 0, 0) scale(0.02);
       opacity: 0;
     }
     #dimension-portal-overlay[data-target="Literatura"] #dimension-portal-wave {
-      background: radial-gradient(circle, rgba(243, 213, 155, 0.56) 0%, rgba(216, 162, 74, 0.34) 36%, rgba(17, 14, 11, 0.84) 72%, rgba(17, 14, 11, 0) 100%);
+      background: radial-gradient(circle, rgba(243, 213, 155, 0.52) 0%, rgba(216, 162, 74, 0.36) 34%, rgba(17, 14, 11, 0.94) 68%, rgba(17, 14, 11, 0) 100%);
     }
     #dimension-portal-overlay[data-target="Cine"] #dimension-portal-wave {
-      background: radial-gradient(circle, rgba(255, 82, 142, 0.56) 0%, rgba(44, 230, 216, 0.30) 38%, rgba(19, 9, 31, 0.86) 72%, rgba(19, 9, 31, 0) 100%);
+      background: radial-gradient(circle, rgba(255, 82, 142, 0.54) 0%, rgba(44, 230, 216, 0.30) 36%, rgba(19, 9, 31, 0.95) 68%, rgba(19, 9, 31, 0) 100%);
     }
     #dimension-portal-emblem {
       position: absolute;
@@ -280,7 +292,7 @@
       align-items: center;
       justify-content: center;
       will-change: transform, opacity;
-      transform: scale(0.8) rotate(-14deg);
+      transform: translate3d(0, 0, 0) scale(0.8) rotate(-12deg);
       opacity: 0;
     }
     .portal-emblem-ring {
@@ -290,19 +302,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(12px);
     }
     #dimension-portal-overlay[data-target="Literatura"] .portal-emblem-ring {
-      background: rgba(17, 14, 11, 0.72);
+      background: rgba(17, 14, 11, 0.94);
       border: 1.5px solid rgba(243, 213, 155, 0.65);
       color: #F3D59B;
-      box-shadow: 0 0 36px rgba(216, 162, 74, 0.48), inset 0 0 18px rgba(216, 162, 74, 0.24);
+      box-shadow: 0 0 32px rgba(216, 162, 74, 0.42), inset 0 0 16px rgba(216, 162, 74, 0.22);
     }
     #dimension-portal-overlay[data-target="Cine"] .portal-emblem-ring {
-      background: rgba(19, 9, 31, 0.72);
+      background: rgba(19, 9, 31, 0.94);
       border: 1.5px solid rgba(44, 230, 216, 0.65);
       color: #FF528E;
-      box-shadow: 0 0 38px rgba(255, 82, 142, 0.52), inset 0 0 18px rgba(44, 230, 216, 0.24);
+      box-shadow: 0 0 34px rgba(255, 82, 142, 0.46), inset 0 0 16px rgba(44, 230, 216, 0.22);
     }
 
     /* Carrusel Horizontal Real (Pager Inicio ↔ Biblioteca tipo YouTube iOS) */
@@ -630,13 +641,13 @@
         <div class="max-w-2xl">
           <p id="home-eyebrow" class="text-ambermuted text-xs uppercase tracking-[0.2em] mb-2 font-medium">Tu biblioteca nocturna</p>
           <h2 id="home-headline" class="font-serif text-3xl sm:text-4xl lg:text-5xl text-cream leading-tight">
-            Menos listas infinitas, más <span class="italic text-ambermuted">lecturas con sentido</span>.
+            Menos listas infinitas, más <span class="italic inline-block pr-1.5 lit-amber-text text-ambermuted">lecturas con sentido</span>.
           </h2>
           <p id="home-desc" class="text-muted mt-3 text-sm sm:text-base leading-relaxed">
             Descubre tu próximo libro según tu momento actual, prioridad o los hilos invisibles que conectan lo que ya has leído.
           </p>
         </div>
-        <div id="quick-stats" class="flex gap-6 text-sm shrink-0">
+        <div id="quick-stats" class="grid grid-cols-4 gap-2 w-full md:w-auto md:flex md:gap-6 text-sm shrink-0">
           <!-- Stats generadas por JS -->
         </div>
       </div>
@@ -1794,6 +1805,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     let dimAnimEndTimer = null;
     let dimAnimRaf1 = null;
     let dimAnimRaf2 = null;
+    let dimAnimRaf3 = null;
 
     function cancelDimensionAnimation() {
       dimAnimToken++;
@@ -1801,6 +1813,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       clearTimeout(dimAnimEndTimer);
       if (dimAnimRaf1 !== null) { cancelAnimationFrame(dimAnimRaf1); dimAnimRaf1 = null; }
       if (dimAnimRaf2 !== null) { cancelAnimationFrame(dimAnimRaf2); dimAnimRaf2 = null; }
+      if (dimAnimRaf3 !== null) { cancelAnimationFrame(dimAnimRaf3); dimAnimRaf3 = null; }
       document.body.classList.remove('dim-phase-out', 'dim-phase-in-start');
       const overlay = document.getElementById('dimension-portal-overlay');
       const wave = document.getElementById('dimension-portal-wave');
@@ -1811,12 +1824,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
       if (wave) {
         wave.style.transition = 'none';
-        wave.style.transform = 'scale(0.02)';
+        wave.style.transform = 'translate3d(0, 0, 0) scale(0.02)';
         wave.style.opacity = '0';
       }
       if (emblem) {
         emblem.style.transition = 'none';
-        emblem.style.transform = 'scale(0.8) rotate(-14deg)';
+        emblem.style.transform = 'translate3d(0, 0, 0) scale(0.8) rotate(-12deg)';
         emblem.style.opacity = '0';
       }
     }
@@ -1852,8 +1865,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         // Textos dinámicos de Inicio y Biblioteca
         document.getElementById('home-eyebrow').textContent = isLit ? 'Tu biblioteca nocturna' : 'Sunset Blvd · Tu sala de cine';
         document.getElementById('home-headline').innerHTML = isLit
-          ? `Menos listas infinitas, más <span class="italic lit-amber-text text-ambermuted">lecturas con sentido</span>.`
-          : `Menos scroll infinito, más <span class="italic cine-sunset-text text-ambermuted">cine con intención</span>.`;
+          ? `Menos listas infinitas, más <span class="italic inline-block pr-1.5 lit-amber-text text-ambermuted">lecturas con sentido</span>.`
+          : `Menos scroll infinito, más <span class="italic inline-block pr-1.5 cine-sunset-text text-ambermuted">cine con intención</span>.`;
         document.getElementById('home-desc').textContent = isLit
           ? 'Descubre tu próximo libro bajo la luz cálida de tu biblioteca personal, siguiendo los hilos invisibles entre tus lecturas.'
           : 'Elige tu próxima película al atardecer según tu estado de ánimo, prioridad o el diálogo con otras obras.';
@@ -1921,52 +1934,56 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       overlay.style.transition = 'none';
       overlay.style.opacity = '1';
       wave.style.transition = 'none';
-      wave.style.transform = 'scale(0.02)';
-      wave.style.opacity = '0.95';
+      wave.style.transform = 'translate3d(0, 0, 0) scale(0.02)';
+      wave.style.opacity = '0.96';
       emblem.style.transition = 'none';
-      emblem.style.transform = 'scale(0.8) rotate(-14deg)';
+      emblem.style.transform = 'translate3d(0, 0, 0) scale(0.8) rotate(-12deg)';
       emblem.style.opacity = '0';
 
-      // Fase 1 (0ms – 190ms): expansión del halo + emblema + ligero zoom-out en <main>
+      // Fase 1 (0ms – 240ms): expansión suave del halo + entrada del emblema central
       dimAnimRaf1 = requestAnimationFrame(() => {
         dimAnimRaf1 = null;
         if (token !== dimAnimToken) return;
         document.body.classList.add('dim-phase-out');
-        wave.style.transition = 'transform 0.21s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
-        wave.style.transform = 'scale(1)';
+        wave.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out';
+        wave.style.transform = 'translate3d(0, 0, 0) scale(1)';
         wave.style.opacity = '1';
-        emblem.style.transition = 'transform 0.19s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease';
-        emblem.style.transform = 'scale(1.08) rotate(0deg)';
+        emblem.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out';
+        emblem.style.transform = 'translate3d(0, 0, 0) scale(1.06) rotate(0deg)';
         emblem.style.opacity = '1';
       });
 
-      // Punto álgido (190ms): cambio real de tema + contenido, y entrada con impulso (190ms – 420ms)
+      // Punto álgido (240ms): repintado oculto bajo el overlay en rAF, y salida suave (240ms – 580ms)
       dimAnimMidTimer = setTimeout(() => {
         if (token !== dimAnimToken) return;
-        apply();
-
-        document.body.classList.remove('dim-phase-out');
-        document.body.classList.add('dim-phase-in-start');
-
         dimAnimRaf2 = requestAnimationFrame(() => {
           dimAnimRaf2 = null;
           if (token !== dimAnimToken) return;
-          document.body.classList.remove('dim-phase-in-start');
-          wave.style.transition = 'transform 0.23s ease-out, opacity 0.23s ease-out';
-          wave.style.transform = 'scale(1.16)';
-          wave.style.opacity = '0';
-          emblem.style.transition = 'transform 0.23s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.21s ease-out';
-          emblem.style.transform = 'scale(1.25) rotate(10deg)';
-          emblem.style.opacity = '0';
-          overlay.style.transition = 'opacity 0.23s ease-out';
-          overlay.style.opacity = '0';
-        });
+          apply();
 
-        dimAnimEndTimer = setTimeout(() => {
-          if (token !== dimAnimToken) return;
-          cancelDimensionAnimation();
-        }, 235);
-      }, 190);
+          document.body.classList.remove('dim-phase-out');
+          document.body.classList.add('dim-phase-in-start');
+
+          dimAnimRaf3 = requestAnimationFrame(() => {
+            dimAnimRaf3 = null;
+            if (token !== dimAnimToken) return;
+            document.body.classList.remove('dim-phase-in-start');
+            wave.style.transition = 'transform 0.34s ease-out, opacity 0.34s ease-out';
+            wave.style.transform = 'translate3d(0, 0, 0) scale(1.16)';
+            wave.style.opacity = '0';
+            emblem.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out';
+            emblem.style.transform = 'translate3d(0, 0, 0) scale(1.22) rotate(10deg)';
+            emblem.style.opacity = '0';
+            overlay.style.transition = 'opacity 0.34s ease-out';
+            overlay.style.opacity = '0';
+          });
+
+          dimAnimEndTimer = setTimeout(() => {
+            if (token !== dimAnimToken) return;
+            cancelDimensionAnimation();
+          }, 355);
+        });
+      }, 240);
     }
 
     function toggleDimension(triggerEl = null) {
@@ -3273,21 +3290,21 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const activeLabel = getStatusLabel('En curso', state.dimension);
 
       document.getElementById('quick-stats').innerHTML = `
-        <div class="text-center">
-          <div class="font-serif text-2xl text-cream">${pendingCount}</div>
-          <div class="text-[11px] uppercase tracking-wider text-muted">Pendientes</div>
+        <div class="min-w-0 text-center">
+          <div class="font-serif text-xl sm:text-2xl text-cream">${pendingCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">Pendientes</div>
         </div>
-        <div class="text-center">
-          <div class="font-serif text-2xl text-ambermuted">${activeCount}</div>
-          <div class="text-[11px] uppercase tracking-wider text-muted">${activeLabel}</div>
+        <div class="min-w-0 text-center">
+          <div class="font-serif text-xl sm:text-2xl text-ambermuted">${activeCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">${activeLabel}</div>
         </div>
-        <div class="text-center">
-          <div class="font-serif text-2xl text-cream/80">${doneCount}</div>
-          <div class="text-[11px] uppercase tracking-wider text-muted">Completados</div>
+        <div class="min-w-0 text-center">
+          <div class="font-serif text-xl sm:text-2xl text-cream/80">${doneCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">Completados</div>
         </div>
-        <div class="text-center">
-          <div class="font-serif text-2xl text-ambermuted">${safeCount}</div>
-          <div class="text-[11px] uppercase tracking-wider text-muted">SafePlace</div>
+        <div class="min-w-0 text-center">
+          <div class="font-serif text-xl sm:text-2xl text-ambermuted">${safeCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">SafePlace</div>
         </div>
       `;
 
@@ -6953,9 +6970,99 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     /* =====================================================================
+       ICONO PWA PARA iOS (180x180 PNG generado en Canvas para apple-touch-icon)
+       ===================================================================== */
+    function generateAppleTouchIcon() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Fondo espresso sólido (#110E0B) + halo cálido sutil de lámpara
+        ctx.fillStyle = '#110E0B';
+        ctx.fillRect(0, 0, size, size);
+        const bgGlow = ctx.createRadialGradient(90, 54, 10, 90, 90, 115);
+        bgGlow.addColorStop(0, 'rgba(243, 213, 155, 0.18)');
+        bgGlow.addColorStop(0.55, 'rgba(216, 162, 74, 0.08)');
+        bgGlow.addColorStop(1, 'rgba(17, 14, 11, 0)');
+        ctx.fillStyle = bgGlow;
+        ctx.fillRect(0, 0, size, size);
+
+        // Marco dorado editorial sutil
+        ctx.strokeStyle = 'rgba(216, 162, 74, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(10, 10, size - 20, size - 20, 32);
+        } else {
+          ctx.rect(10, 10, size - 20, size - 20);
+        }
+        ctx.stroke();
+
+        // Órbita / astrolabio de trazo fino
+        ctx.save();
+        ctx.strokeStyle = 'rgba(216, 162, 74, 0.34)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.arc(90, 90, 64, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Puntos de constelación discretos en la órbita
+        ctx.fillStyle = 'rgba(243, 213, 155, 0.72)';
+        [[26, 90], [154, 90], [90, 154]].forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Estrella polar de 4 puntas arriba del monograma
+        ctx.fillStyle = '#F3D59B';
+        ctx.beginPath();
+        ctx.moveTo(90, 22);
+        ctx.lineTo(94.5, 36.5);
+        ctx.lineTo(109, 41);
+        ctx.lineTo(94.5, 45.5);
+        ctx.lineTo(90, 60);
+        ctx.lineTo(85.5, 45.5);
+        ctx.lineTo(71, 41);
+        ctx.lineTo(85.5, 36.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Monograma editorial "NC" con degradado latón
+        const textGrad = ctx.createLinearGradient(36, 76, 144, 134);
+        textGrad.addColorStop(0, '#F3D59B');
+        textGrad.addColorStop(0.55, '#D8A24A');
+        textGrad.addColorStop(1, '#C86D4B');
+        ctx.fillStyle = textGrad;
+        ctx.font = '600 62px Georgia, "Playfair Display", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('NC', 90, 108);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        let link = document.getElementById('ios-app-icon') || document.querySelector('link[rel="apple-touch-icon"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'apple-touch-icon';
+          link.setAttribute('sizes', '180x180');
+          document.head.appendChild(link);
+        }
+        link.href = pngUrl;
+      } catch (e) {}
+    }
+
+    /* =====================================================================
        INICIALIZACIÓN
        ===================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIcon();
       loadState();
       populateSectorSelects();
       applyDimensionUI(false);
