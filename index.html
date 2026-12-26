@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nexo Cultural">
@@ -93,6 +93,18 @@
       --card-shadow: 0 12px 30px -14px rgba(7, 2, 16, 0.72);
       --card-hover-shadow: 0 16px 38px -10px rgba(255, 82, 142, 0.30);
       --scroll-thumb: #4B286E;
+    }
+
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior-x: none;
+      overflow-x: clip;
+    }
+
+    @media (max-width: 1024px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
     }
 
     body {
@@ -234,15 +246,6 @@
       opacity: 0;
       transform: scale(0.985) translateY(6px);
       filter: blur(4px);
-    }
-
-    /* Canvas interactivo */
-    #graph-canvas {
-      cursor: grab;
-      touch-action: none;
-    }
-    #graph-canvas:active {
-      cursor: grabbing;
     }
 
     /* Switcher de Dimensión */
@@ -453,10 +456,6 @@
         <button onclick="switchView('library')" id="nav-library" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-muted hover:text-cream">
           Biblioteca
         </button>
-        <button onclick="switchView('map')" id="nav-map" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all text-muted hover:text-cream flex items-center gap-1.5">
-          <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
-          <span>Mapa</span>
-        </button>
       </nav>
 
       <!-- Acciones Rápidas -->
@@ -473,39 +472,29 @@
     </div>
   </header>
 
-  <!-- Barra de Navegación Inferior Fija en Móvil (PWA) -->
+  <!-- Barra de Navegación Inferior Móvil: Isla de Cristal (estilo YouTube iOS) -->
   <nav id="mobile-bottom-nav" aria-label="Navegación móvil"
-    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-md border-t border-white/10 pb-[env(safe-area-inset-bottom)] transition-transform duration-300">
-    <div class="grid grid-cols-5 items-center h-16 max-w-lg mx-auto px-1">
-      <button type="button" onclick="toggleDimension()" id="nav-mobile-dim"
-        class="flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted transition-colors">
-        <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5"></i>
-        <span id="nav-mobile-dim-label" class="text-[10px] font-semibold leading-none">Literatura</span>
-      </button>
-
-      <button type="button" onclick="switchView('home')" id="nav-mobile-home"
-        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted transition-colors">
+    style="margin-bottom: env(safe-area-inset-bottom);"
+    class="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 rounded-full bg-obsidian/55 backdrop-blur-2xl border border-white/15 shadow-[0_10px_35px_rgba(0,0,0,0.55)] px-2 py-1.5 transition-all duration-300">
+    <div class="flex items-center gap-1.5">
+      <button type="button" onclick="switchView('home')" id="nav-mobile-home" aria-label="Inicio" title="Inicio"
+        class="nav-mobile-btn flex items-center justify-center rounded-full px-4 py-2 bg-white/15 text-cream transition-all duration-200 active:scale-95">
         <i data-lucide="home" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium leading-none">Inicio</span>
       </button>
 
-      <button type="button" onclick="switchView('library')" id="nav-mobile-library"
-        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors">
+      <button type="button" onclick="switchView('library')" id="nav-mobile-library" aria-label="Biblioteca" title="Biblioteca"
+        class="nav-mobile-btn flex items-center justify-center rounded-full px-3.5 py-2 text-muted hover:text-cream transition-all duration-200 active:scale-95">
         <i data-lucide="library" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium leading-none">Biblioteca</span>
       </button>
 
-      <button type="button" onclick="switchView('map')" id="nav-mobile-map"
-        class="nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors">
-        <i data-lucide="git-fork" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium leading-none">Mapa</span>
+      <button type="button" onclick="openItemModal()" aria-label="Añadir obra" title="Añadir obra"
+        class="flex items-center justify-center rounded-full px-3.5 py-2 text-cream/90 hover:text-ambermuted transition-all duration-200 active:scale-95">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
       </button>
 
-      <button type="button" onclick="openItemModal()" aria-label="Añadir nueva obra"
-        class="flex flex-col items-center justify-center">
-        <span class="w-11 h-11 rounded-full bg-ambermuted text-obsidian shadow-lg flex items-center justify-center active:scale-95 transition-transform">
-          <i data-lucide="plus" class="w-5 h-5"></i>
-        </span>
+      <button type="button" onclick="toggleDimension()" id="nav-mobile-dim" aria-label="Cambiar dimensión" title="Cambiar dimensión"
+        class="flex items-center justify-center rounded-full px-3.5 py-2 bg-ambermuted/15 border border-ambermuted/40 text-ambermuted transition-all duration-200 active:scale-95">
+        <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5"></i>
       </button>
     </div>
   </nav>
@@ -702,53 +691,7 @@
     </section>
 
     <!-- ==========================================
-         VISTA 3: MAPA DE CONEXIONES INTERACTIVO
-         ========================================== -->
-    <section id="view-map" class="hidden space-y-5 animate-fade-in">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p class="text-ambermuted text-xs uppercase tracking-[0.2em] mb-1">Red temática</p>
-          <h2 class="font-serif text-3xl text-cream">Mapa de Conexiones</h2>
-          <p id="map-subtitle" class="text-xs sm:text-sm text-muted mt-1">Haz clic en cualquier nodo para iluminar sus vínculos en esta dimensión.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 text-xs text-muted bg-charcoal px-3.5 py-2 rounded-full border border-white/5">
-          <!-- Toggle discreto de puentes entre dimensiones -->
-          <label class="flex items-center gap-2 cursor-pointer text-cream/90 hover:text-ambermuted transition-colors pr-2 border-r border-white/10">
-            <input type="checkbox" id="map-bridges-toggle" onchange="toggleMapBridges()" class="accent-dynamic rounded cursor-pointer">
-            <span>Mostrar puentes entre dimensiones</span>
-          </label>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#D8A24A]"></span> Libro</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FF528E]"></span> Película</span>
-          <button onclick="resetGraphSelection()" class="ml-1 text-ambermuted hover:underline">Centrar</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Contenedor del Canvas -->
-        <div class="lg:col-span-2 bg-charcoal border border-white/10 rounded-2xl overflow-hidden relative h-[520px] sm:h-[600px]">
-          <canvas id="graph-canvas" class="w-full h-full block"></canvas>
-          <div class="absolute bottom-3 left-3 text-[11px] text-muted bg-obsidian/80 backdrop-blur px-2.5 py-1 rounded-full border border-white/5 pointer-events-none">
-            Arrastra los nodos o haz clic para explorar
-          </div>
-        </div>
-
-        <!-- Panel Lateral de Detalle del Nodo Seleccionado -->
-        <div id="map-inspector" class="bg-charcoal border border-white/10 rounded-2xl p-6 flex flex-col justify-between h-[520px] sm:h-[600px] overflow-y-auto">
-          <div class="text-center my-auto space-y-3 py-10">
-            <div class="w-12 h-12 rounded-full bg-surface border border-white/10 flex items-center justify-center mx-auto text-ambermuted">
-              <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-serif text-xl text-cream">Explora tu constelación</h3>
-            <p class="text-xs text-muted max-w-[240px] mx-auto leading-relaxed">
-              Selecciona una obra en el mapa para ver sus notas, etiquetas compartidas y decidir tu próximo salto cultural.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         VISTA 4: FICHA / INFO IMDb DE LA OBRA
+         VISTA 3: FICHA / INFO IMDb DE LA OBRA
          ========================================== -->
     <section id="view-detail" class="hidden space-y-6 animate-fade-in">
       <!-- Renderizado dinámicamente por renderDetailView() -->
@@ -960,7 +903,7 @@
             </div>
           </div>
 
-          <p class="text-[11px] text-muted/70">Las obras que comparten etiquetas se enlazan automáticamente en el Mapa.</p>
+          <p class="text-[11px] text-muted/70">Las obras que comparten etiquetas se enlazan automáticamente entre sí y en el recomendador.</p>
         </div>
 
         <div>
@@ -1152,7 +1095,8 @@
   sync_code text primary key,
   payload jsonb not null,
   updated_at timestamptz default now()
-);</pre>
+);
+alter publication supabase_realtime add table nexo_sync;</pre>
             </details>
           </div>
         </div>
@@ -1448,10 +1392,8 @@
       items: [...DEFAULT_ITEMS],
       deletedIds: {}, // { [itemId]: deletedAtTimestamp }
       dimension: 'Literatura', // 'Literatura' | 'Cine'
-      showBridges: false,
       recommenderMode: 'for_you', // 'for_you' | 'thread' | 'fresh' | 'forgotten' | 'refugio'
       recSeed: Math.random(),
-      selectedNodeId: null,
       detailItemId: null,
       previousView: 'library',
       currentView: 'home',
@@ -1473,7 +1415,8 @@
       supabaseSync: {
         status: 'unconfigured', // 'unconfigured' | 'connected' | 'syncing' | 'error'
         lastSyncAt: 0,
-        error: ''
+        error: '',
+        realtimeActive: false
       }
     };
 
@@ -1733,9 +1676,13 @@
         document.getElementById('brand-icon').setAttribute('data-lucide', isLit ? 'book-open' : 'clapperboard');
         document.getElementById('add-btn-label').textContent = isLit ? 'Añadir libro' : 'Añadir película';
         const mobDimIcon = document.getElementById('nav-mobile-dim-icon');
-        const mobDimLabel = document.getElementById('nav-mobile-dim-label');
+        const mobDimBtn = document.getElementById('nav-mobile-dim');
         if (mobDimIcon) mobDimIcon.setAttribute('data-lucide', isLit ? 'book-open' : 'clapperboard');
-        if (mobDimLabel) mobDimLabel.textContent = isLit ? 'Literatura' : 'Cine';
+        if (mobDimBtn) {
+          const nextDimLabel = isLit ? 'Cambiar a Cine' : 'Cambiar a Literatura';
+          mobDimBtn.setAttribute('title', nextDimLabel);
+          mobDimBtn.setAttribute('aria-label', nextDimLabel);
+        }
 
         const btnLit = document.getElementById('dim-btn-lit');
         const btnCine = document.getElementById('dim-btn-cine');
@@ -1767,7 +1714,6 @@
         populateSectorSelects();
         if (!document.getElementById('view-home').classList.contains('hidden')) renderHome();
         if (!document.getElementById('view-library').classList.contains('hidden')) renderLibrary();
-        if (!document.getElementById('view-map').classList.contains('hidden')) initGraph();
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           const curItem = state.items.find(i => i.id === state.detailItemId);
           if (!curItem || curItem.type !== getActiveType()) {
@@ -1797,7 +1743,6 @@
     function setDimension(dim, silent = false) {
       if (state.dimension === dim) return;
       state.dimension = dim;
-      state.selectedNodeId = null;
       state.activeTagFilter = '';
       state.activeSagaFilter = '';
       try { localStorage.setItem(DIM_STORAGE_KEY, dim); } catch (e) {}
@@ -1962,16 +1907,19 @@
       if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
         view = 'library';
       }
+      if (!['home', 'library', 'detail'].includes(view)) {
+        view = 'home';
+      }
       if (view !== 'detail' && state.currentView !== 'detail') {
         state.previousView = view;
       }
       state.currentView = view;
 
-      ['home', 'library', 'map', 'detail'].forEach(v => {
+      ['home', 'library', 'detail'].forEach(v => {
         document.getElementById(`view-${v}`).classList.add('hidden');
       });
 
-      ['home', 'library', 'map'].forEach(v => {
+      ['home', 'library'].forEach(v => {
         const btn = document.getElementById(`nav-${v}`);
         if (btn) {
           btn.className = v === view
@@ -1981,8 +1929,8 @@
         const mbtn = document.getElementById(`nav-mobile-${v}`);
         if (mbtn) {
           mbtn.className = v === view
-            ? 'nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-ambermuted font-semibold transition-colors'
-            : 'nav-mobile-btn flex flex-col items-center justify-center gap-1 py-1.5 text-muted hover:text-cream transition-colors';
+            ? 'nav-mobile-btn flex items-center justify-center rounded-full px-4 py-2 bg-white/15 text-cream transition-all duration-200 active:scale-95'
+            : 'nav-mobile-btn flex items-center justify-center rounded-full px-3.5 py-2 text-muted hover:text-cream transition-all duration-200 active:scale-95';
         }
       });
 
@@ -1999,9 +1947,6 @@
         if (presetStatus) document.getElementById('filter-status').value = presetStatus;
         populateSectorSelects();
         renderLibrary();
-      }
-      if (view === 'map') {
-        initGraph();
       }
       if (view === 'detail') {
         renderDetailView();
@@ -2113,7 +2058,7 @@
         return;
       }
 
-      const backLabel = state.previousView === 'home' ? 'Inicio' : (state.previousView === 'map' ? 'Mapa' : 'Biblioteca');
+      const backLabel = state.previousView === 'home' ? 'Inicio' : 'Biblioteca';
       const connected = getConnectedItems(item);
       const metaBadges = parseMetaBadges(item.meta);
       const reviews = getItemReviews(item);
@@ -2158,11 +2103,6 @@
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium border border-ambermuted/40 bg-ambermuted/10 text-ambermuted hover:bg-ambermuted hover:text-obsidian transition-colors">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span>${item.meta || item.synopsis ? 'Actualizar info API' : 'Cargar info IMDb / API'}</span>
-            </button>
-            <button onclick="openItemInMap('${item.id}')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-surface hover:bg-white/10 border border-white/10 text-cream transition-colors">
-              <i data-lucide="git-fork" class="w-3.5 h-3.5 text-ambermuted"></i>
-              <span>Mapa</span>
             </button>
             <button onclick="openItemModal('${item.id}')"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-surface hover:bg-white/10 border border-white/10 text-cream transition-colors">
@@ -2381,9 +2321,6 @@
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-serif text-xl sm:text-2xl text-cream">Obras conectadas (${connected.length})</h3>
-            <button onclick="openItemInMap('${item.id}')" class="text-xs text-ambermuted hover:underline flex items-center gap-1">
-              Abrir en el mapa <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
           ${connected.length === 0 ? `
             <div class="bg-charcoal/50 border border-dashed border-white/10 rounded-2xl p-6 text-center text-xs text-muted">
@@ -2906,10 +2843,6 @@
                   class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full text-xs bg-surface hover:bg-white/10 border border-white/10 text-muted hover:text-cream transition-colors">
                   <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
-                <button onclick="openItemInMap('${topItem.id}')" title="Ver conexiones en el mapa"
-                  class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full text-xs bg-surface hover:bg-white/10 border border-white/10 text-muted hover:text-cream transition-colors">
-                  <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
-                </button>
               </div>
             </div>
           </div>
@@ -3254,9 +3187,6 @@
                     class="p-1 rounded-lg hover:bg-surface transition-colors ${isRefugioItem(item) ? 'text-ambermuted' : 'text-muted hover:text-ambermuted'}">
                     <i data-lucide="heart" class="w-3.5 h-3.5 ${isRefugioItem(item) ? 'fill-current' : ''}"></i>
                   </button>
-                  <button onclick="event.stopPropagation(); openItemInMap('${item.id}')" title="Ver en mapa" class="p-1 text-muted hover:text-ambermuted rounded-lg hover:bg-surface transition-colors">
-                    <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
-                  </button>
                   <button onclick="event.stopPropagation(); openItemModal('${item.id}')" title="Editar" class="p-1 text-muted hover:text-cream rounded-lg hover:bg-surface transition-colors">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                   </button>
@@ -3311,7 +3241,7 @@
                 </button>
               ` : ''}
             </div>
-            <button onclick="event.stopPropagation(); openItemInMap('${item.id}')" class="text-[11px] text-muted hover:text-ambermuted transition-colors shrink-0">
+            <button onclick="event.stopPropagation(); openItemDetail('${item.id}')" title="Ver obras conectadas en la ficha" class="text-[11px] text-muted hover:text-ambermuted transition-colors shrink-0">
               ${connectedCount} ${connectedCount === 1 ? 'nexo' : 'nexos'}
             </button>
           </div>
@@ -4860,10 +4790,6 @@
       if (dimBtn) dimBtn.disabled = false;
       renderHome();
       renderLibrary();
-      if (!document.getElementById('view-map').classList.contains('hidden')) {
-        const sel = state.items.find(i => i.id === state.selectedNodeId);
-        if (sel) renderMapInspector(sel);
-      }
 
       const doneMsg = found > 0
         ? `Se completaron ${found} de ${targets.length} portadas.`
@@ -5175,7 +5101,6 @@
       closeItemModal();
       renderHome();
       renderLibrary();
-      if (!document.getElementById('view-map').classList.contains('hidden')) initGraph();
       if (!document.getElementById('view-detail').classList.contains('hidden')) renderDetailView();
     }
 
@@ -5211,9 +5136,6 @@
       saveState();
       renderHome();
       renderLibrary();
-      if (!document.getElementById('view-map').classList.contains('hidden')) {
-        initGraph();
-      }
       if (!document.getElementById('view-detail').classList.contains('hidden')) {
         renderDetailView();
       }
@@ -5255,10 +5177,6 @@
       });
       renderHome();
       renderLibrary();
-      if (!document.getElementById('view-map').classList.contains('hidden')) {
-        state.selectedNodeId = null;
-        initGraph();
-      }
       if (state.detailItemId === id) {
         state.detailItemId = null;
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
@@ -5275,11 +5193,6 @@
     function refreshAllViews(itemId = null) {
       renderHome();
       renderLibrary();
-      if (!document.getElementById('view-map').classList.contains('hidden')) {
-        const sel = state.items.find(i => i.id === (itemId || state.selectedNodeId));
-        if (sel && state.selectedNodeId === sel.id) renderMapInspector(sel);
-        drawGraph();
-      }
       if (!document.getElementById('view-detail').classList.contains('hidden')) {
         renderDetailView();
       }
@@ -5541,314 +5454,6 @@
     }
 
     /* =====================================================================
-       MAPA DE CONEXIONES INTERACTIVO (CANVAS)
-       ===================================================================== */
-    let graphNodes = [];
-    let graphEdges = [];
-    let dragNode = null;
-    let isDragging = false;
-    let dragMoved = false;
-
-    function toggleMapBridges() {
-      state.showBridges = document.getElementById('map-bridges-toggle').checked;
-      document.getElementById('map-subtitle').textContent = state.showBridges
-        ? 'Mostrando puentes entre Literatura y Cine. Haz clic en cualquier obra para saltar de dimensión.'
-        : 'Haz clic en cualquier nodo para iluminar sus vínculos en esta dimensión.';
-      initGraph();
-    }
-
-    function openItemInMap(id) {
-      const target = state.items.find(i => i.id === id);
-      if (!target) return;
-      state.selectedNodeId = id;
-      const targetDim = target.type === 'Libro' ? 'Literatura' : 'Cine';
-      // Si no están activos los puentes y la obra es de la otra dimensión, cruzar el portal
-      if (!state.showBridges && state.dimension !== targetDim) {
-        state.dimension = targetDim;
-        try { localStorage.setItem(DIM_STORAGE_KEY, targetDim); } catch (e) {}
-        applyDimensionUI(true);
-        showToast(`Portal cruzado → ${targetDim}`);
-      }
-      switchView('map');
-      renderMapInspector(target);
-    }
-
-    function resetGraphSelection() {
-      state.selectedNodeId = null;
-      initGraph();
-      document.getElementById('map-inspector').innerHTML = `
-        <div class="text-center my-auto space-y-3 py-10">
-          <div class="w-12 h-12 rounded-full bg-surface border border-white/10 flex items-center justify-center mx-auto text-ambermuted">
-            <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
-          </div>
-          <h3 class="font-serif text-xl text-cream">Explora tu constelación</h3>
-          <p class="text-xs text-muted max-w-[240px] mx-auto leading-relaxed">
-            Selecciona una obra en el mapa para ver sus notas, etiquetas compartidas y decidir tu próximo salto cultural.
-          </p>
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    function initGraph() {
-      const canvas = document.getElementById('graph-canvas');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width || 700;
-      canvas.height = rect.height || 560;
-
-      const visibleItems = state.showBridges ? state.items : getDimensionItems();
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const radius = Math.min(cx, cy) * 0.68;
-
-      graphNodes = visibleItems.map((item, idx) => {
-        const angle = (idx / Math.max(1, visibleItems.length)) * Math.PI * 2;
-        return {
-          id: item.id,
-          item,
-          x: cx + Math.cos(angle) * radius * (0.85 + Math.random() * 0.25),
-          y: cy + Math.sin(angle) * radius * (0.85 + Math.random() * 0.25),
-          r: item.status === 'En curso' ? 11 : (item.priority === 'Alta' ? 9.5 : 8)
-        };
-      });
-
-      graphEdges = [];
-      for (let i = 0; i < visibleItems.length; i++) {
-        for (let j = i + 1; j < visibleItems.length; j++) {
-          const a = visibleItems[i];
-          const b = visibleItems[j];
-          const explicit = (a.connectedIds || []).includes(b.id) || (b.connectedIds || []).includes(a.id);
-          const shared = getSharedTags(a, b);
-          const sameSaga = isSameSaga(a, b);
-          if (explicit || shared.length > 0 || sameSaga) {
-            graphEdges.push({ a: a.id, b: b.id, explicit, shared, sameSaga, cross: a.type !== b.type });
-          }
-        }
-      }
-
-      drawGraph();
-      bindCanvasEvents(canvas);
-
-      if (state.selectedNodeId) {
-        const item = visibleItems.find(i => i.id === state.selectedNodeId);
-        if (item) renderMapInspector(item);
-      }
-    }
-
-    function drawGraph() {
-      const canvas = document.getElementById('graph-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const selectedId = state.selectedNodeId;
-      const connectedSet = new Set();
-      if (selectedId) {
-        connectedSet.add(selectedId);
-        graphEdges.forEach(e => {
-          if (e.a === selectedId) connectedSet.add(e.b);
-          if (e.b === selectedId) connectedSet.add(e.a);
-        });
-      }
-
-      // Paleta del mapa adaptada a cada dimensión (Biblioteca Nocturna & Latón vs Sunset LA / GTA VI)
-      const isLit = state.dimension === 'Literatura';
-      const activeAccent = isLit ? '216, 162, 74' : '255, 82, 142';
-      const crossHighlight = isLit ? 'rgba(243, 213, 155, 0.85)' : 'rgba(44, 230, 216, 0.85)';
-      const crossIdle = isLit ? 'rgba(200, 109, 75, 0.34)' : 'rgba(44, 230, 216, 0.28)';
-      const dimEdge = isLit ? 'rgba(243, 236, 225, 0.06)' : 'rgba(255, 245, 250, 0.06)';
-      const bookColor = '#D8A24A';
-      const bookDim = 'rgba(216, 162, 74, 0.24)';
-      const movieColor = '#FF528E';
-      const movieDim = 'rgba(255, 82, 142, 0.24)';
-      const labelMain = isLit ? '#F3ECE1' : '#FFF5FA';
-      const labelDim = isLit ? 'rgba(168, 155, 140, 0.28)' : 'rgba(207, 183, 224, 0.28)';
-
-      // Dibujar enlaces
-      graphEdges.forEach(e => {
-        const nodeA = graphNodes.find(n => n.id === e.a);
-        const nodeB = graphNodes.find(n => n.id === e.b);
-        if (!nodeA || !nodeB) return;
-
-        const isHighlighted = selectedId && (e.a === selectedId || e.b === selectedId);
-        ctx.beginPath();
-        ctx.moveTo(nodeA.x, nodeA.y);
-        ctx.lineTo(nodeB.x, nodeB.y);
-        if (e.cross) ctx.setLineDash([4, 4]);
-        else ctx.setLineDash([]);
-
-        if (isHighlighted) {
-          ctx.strokeStyle = e.cross
-            ? crossHighlight
-            : `rgba(${activeAccent}, 0.88)`;
-          ctx.lineWidth = (e.explicit || e.sameSaga) ? 2.2 : 1.5;
-        } else {
-          ctx.strokeStyle = selectedId
-            ? dimEdge
-            : (e.cross ? crossIdle : `rgba(${activeAccent}, 0.28)`);
-          ctx.lineWidth = 1;
-        }
-        ctx.stroke();
-      });
-      ctx.setLineDash([]);
-
-      // Dibujar nodos
-      graphNodes.forEach(n => {
-        const dimmed = selectedId && !connectedSet.has(n.id);
-        const isSelected = n.id === selectedId;
-        const isBook = n.item.type === 'Libro';
-
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, isSelected ? n.r + 4 : n.r, 0, Math.PI * 2);
-        if (isSelected) {
-          ctx.fillStyle = isBook ? bookColor : movieColor;
-          ctx.shadowColor = isBook ? 'rgba(216, 162, 74, 0.65)' : 'rgba(255, 82, 142, 0.72)';
-          ctx.shadowBlur = 18;
-        } else {
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = isBook
-            ? (dimmed ? bookDim : bookColor)
-            : (dimmed ? movieDim : movieColor);
-        }
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Etiqueta de texto
-        ctx.font = isSelected ? '600 12px Inter, sans-serif' : '400 11px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = dimmed ? labelDim : labelMain;
-        ctx.fillText(n.item.title, n.x, n.y + n.r + 16);
-      });
-    }
-
-    function bindCanvasEvents(canvas) {
-      if (canvas._eventsBound) return;
-      canvas._eventsBound = true;
-
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return { x: clientX - rect.left, y: clientY - rect.top };
-      };
-
-      const onDown = (e) => {
-        const pos = getPos(e);
-        const hit = graphNodes.find(n => Math.hypot(n.x - pos.x, n.y - pos.y) <= n.r + 10);
-        if (hit) {
-          dragNode = hit;
-          isDragging = true;
-          dragMoved = false;
-        }
-      };
-
-      const onMove = (e) => {
-        if (!isDragging || !dragNode) return;
-        e.preventDefault();
-        const pos = getPos(e);
-        dragNode.x = Math.max(24, Math.min(canvas.width - 24, pos.x));
-        dragNode.y = Math.max(24, Math.min(canvas.height - 24, pos.y));
-        dragMoved = true;
-        drawGraph();
-      };
-
-      const onUp = () => {
-        if (dragNode && !dragMoved) {
-          state.selectedNodeId = dragNode.id;
-          renderMapInspector(dragNode.item);
-          drawGraph();
-        }
-        isDragging = false;
-        dragNode = null;
-      };
-
-      canvas.addEventListener('mousedown', onDown);
-      canvas.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
-      canvas.addEventListener('touchstart', onDown, { passive: false });
-      canvas.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('touchend', onUp);
-      window.addEventListener('resize', () => {
-        if (!document.getElementById('view-map').classList.contains('hidden')) initGraph();
-      });
-    }
-
-    function renderMapInspector(item) {
-      const connected = getConnectedItems(item);
-      const inspector = document.getElementById('map-inspector');
-      inspector.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <span class="px-2 py-0.5 rounded-full bg-surface text-cream border border-white/10">${item.type}</span>
-              <span class="px-2 py-0.5 rounded-full bg-ambermuted/15 text-ambermuted border border-ambermuted/30">${getStatusLabel(item.status, item.type)}</span>
-            </div>
-            <button onclick="openItemModal('${item.id}')" class="text-muted hover:text-cream p-1">
-              <i data-lucide="pencil" class="w-4 h-4"></i>
-            </button>
-          </div>
-
-          <div class="flex gap-3.5 items-start">
-            <div class="w-16 h-24 aspect-[2/3] self-start shrink-0 rounded-lg overflow-hidden border border-white/10 bg-surface shadow-md">
-              ${buildCoverHTML(item, 'text-[8px]')}
-            </div>
-            <div class="min-w-0">
-              <h3 onclick="openItemDetail('${item.id}')" class="font-serif text-xl sm:text-2xl text-cream hover:text-ambermuted cursor-pointer leading-tight transition-colors">${item.title}</h3>
-              <p class="text-xs text-muted mt-1">${item.author} · ${item.sector}</p>
-              <button onclick="openItemDetail('${item.id}')" class="mt-1.5 inline-flex items-center gap-1 text-[11px] text-ambermuted hover:underline">
-                <span>Ver ficha IMDb / sinopsis</span>
-                <i data-lucide="arrow-right" class="w-3 h-3"></i>
-              </button>
-            </div>
-          </div>
-
-          ${item.notes ? `<p class="text-xs text-cream/85 bg-obsidian/60 border border-white/5 rounded-xl p-3 italic leading-relaxed">"${item.notes}"</p>` : ''}
-
-          ${item.tags && item.tags.length ? `
-            <div class="flex flex-wrap gap-1.5">
-              ${item.tags.map(t => `<span class="text-[10px] px-2 py-0.5 rounded-md bg-surface text-cream/80 border border-white/10">#${escapeHTML(t)}</span>`).join('')}
-            </div>
-          ` : ''}
-
-          <div class="pt-3 border-t border-white/5">
-            <h4 class="text-xs uppercase tracking-wider text-ambermuted mb-3">Obras conectadas (${connected.length})</h4>
-            <div class="space-y-2">
-              ${connected.length === 0 ? `<p class="text-xs text-muted">Aún no tiene vínculos con otras obras.</p>` :
-                connected.map(other => {
-                  const shared = getSharedTags(item, other);
-                  const sameSaga = isSameSaga(item, other);
-                  return `
-                    <button onclick="openItemInMap('${other.id}')" class="w-full text-left bg-obsidian hover:bg-surface border border-white/5 hover:border-ambermuted/40 rounded-xl p-3 transition-colors">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-serif text-sm text-cream">${escapeHTML(other.title)}</span>
-                        <span class="text-[10px] text-muted">${other.type}</span>
-                      </div>
-                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                        ${sameSaga ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-ambermuted/15 border border-ambermuted/35 text-ambermuted font-medium leading-none">Saga · ${escapeHTML(item.saga)}</span>` : ''}
-                        ${shared.length ? `<span class="text-[10px] text-ambermuted/80">#${shared.slice(0, 3).map(escapeHTML).join(' #')}</span>` : ''}
-                      </div>
-                    </button>
-                  `;
-                }).join('')
-              }
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-4 mt-4 border-t border-white/5 flex gap-2">
-          <button onclick="${item.status === 'Completado' ? `revisitItem('${item.id}')` : `quickStatusChange('${item.id}', 'En curso')`}" class="flex-1 bg-ambermuted text-obsidian hover:bg-cream py-2 rounded-full text-xs font-semibold transition-colors">
-            ${item.status === 'Completado' ? getRevisitActionLabel(item.type) : `Marcar ${getStatusLabel('En curso', item.type)}`}
-          </button>
-          <button onclick="openReviewModal('${item.id}', '${item.status === 'Completado' ? 'rate' : 'complete'}')" class="flex-1 bg-surface text-cream hover:bg-white/10 border border-white/10 py-2 rounded-full text-xs font-medium transition-colors">
-            ${item.status === 'Completado' ? 'Calificar' : 'Completado'}
-          </button>
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    /* =====================================================================
        AJUSTES, APIs, SECTORES PERSONALIZADOS & EXPORT/IMPORT JSON
        ===================================================================== */
     function renderApiConfigFields() {
@@ -6069,7 +5674,6 @@
       state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS)).map((it, idx) => normalizeItemModel(it, idx));
       state.deletedIds = {};
       state.userAffinity = { tags: {}, sectors: {} };
-      state.selectedNodeId = null;
       saveState();
       saveUserAffinity(true);
       closeSettingsModal();
@@ -6080,12 +5684,25 @@
     }
 
     /* =====================================================================
-       FUSIÓN SIN PÉRDIDA DE DATOS Y SINCRONIZACIÓN BIDIRECCIONAL SUPABASE
+       FUSIÓN SIN PÉRDIDA DE DATOS Y SINCRONIZACIÓN EN TIEMPO REAL SUPABASE
        ===================================================================== */
     let supabaseClientInstance = null;
     let supabaseClientSig = '';
+    let supabaseRealtimeChannel = null;
     let supabasePushTimer = null;
     let lastVisibilityPullAt = 0;
+    const supabaseClientInstanceId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    let lastPushedSyncNonce = '';
+    let lastPushedPayloadSig = '';
+
+    function computeSyncPayloadSig(data) {
+      return JSON.stringify({
+        items: Array.isArray(data && data.items) ? data.items : [],
+        sectors: (data && data.sectors) || {},
+        deletedIds: (data && data.deletedIds) || {},
+        affinityUpdatedAt: Number(data && data.affinityUpdatedAt) || 0
+      });
+    }
 
     function isSupabaseConfigured() {
       const c = state.supabaseConfig || {};
@@ -6142,15 +5759,92 @@
         badge.textContent = 'Sin configurar';
         return;
       }
+      const liveSuffix = state.supabaseSync.realtimeActive ? ' · En vivo' : '';
       if (state.supabaseSync.status === 'syncing') {
         badge.textContent = 'Sincronizando...';
       } else if (state.supabaseSync.status === 'error') {
         badge.textContent = state.supabaseSync.error ? `Error · ${state.supabaseSync.error}` : 'Error de conexión';
       } else if (state.supabaseSync.lastSyncAt) {
-        badge.textContent = `Conectado · Última sincronización ${formatRelativeSyncTime(state.supabaseSync.lastSyncAt)}`;
+        badge.textContent = `Conectado${liveSuffix} · Última sincronización ${formatRelativeSyncTime(state.supabaseSync.lastSyncAt)}`;
       } else {
-        badge.textContent = 'Conectado';
+        badge.textContent = `Conectado${liveSuffix}`;
       }
+    }
+
+    function unsubscribeFromSupabaseRealtime() {
+      if (!supabaseRealtimeChannel) {
+        state.supabaseSync.realtimeActive = false;
+        return;
+      }
+      try {
+        if (supabaseClientInstance && typeof supabaseClientInstance.removeChannel === 'function') {
+          supabaseClientInstance.removeChannel(supabaseRealtimeChannel);
+        } else if (typeof supabaseRealtimeChannel.unsubscribe === 'function') {
+          supabaseRealtimeChannel.unsubscribe();
+        }
+      } catch (e) {}
+      supabaseRealtimeChannel = null;
+      state.supabaseSync.realtimeActive = false;
+    }
+
+    function subscribeToSupabaseRealtime() {
+      unsubscribeFromSupabaseRealtime();
+      if (!isSupabaseConfigured()) return;
+      const client = getSupabaseClient();
+      if (!client || typeof client.channel !== 'function') return;
+
+      const syncCode = state.supabaseConfig.syncCode;
+      supabaseRealtimeChannel = client
+        .channel(`nexo_sync_rt_${syncCode}_${Date.now()}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'nexo_sync',
+            filter: `sync_code=eq.${syncCode}`
+          },
+          (payload) => {
+            const remotePayload = payload && payload.new && payload.new.payload;
+            if (!remotePayload || typeof remotePayload !== 'object') return;
+
+            // Ignorar si coincide exactamente con nuestro propio último envío (evita bucles)
+            if (remotePayload._lastPushNonce && remotePayload._lastPushNonce === lastPushedSyncNonce) {
+              return;
+            }
+            if (lastPushedPayloadSig && computeSyncPayloadSig(remotePayload) === lastPushedPayloadSig) {
+              return;
+            }
+
+            const { changed } = mergeRemoteState(remotePayload);
+            state.supabaseSync.status = 'connected';
+            state.supabaseSync.lastSyncAt = Date.now();
+            state.supabaseSync.error = '';
+            updateSupabaseStatusUI();
+
+            if (changed) {
+              populateSectorSelects();
+              renderHome();
+              renderLibrary();
+              if (!document.getElementById('view-detail').classList.contains('hidden')) {
+                renderDetailView();
+              }
+              if (!document.getElementById('settings-modal').classList.contains('hidden')) {
+                renderSettingsSectors();
+              }
+              lucide.createIcons();
+            }
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            state.supabaseSync.realtimeActive = true;
+            updateSupabaseStatusUI();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            state.supabaseSync.realtimeActive = false;
+            updateSupabaseStatusUI();
+          }
+        });
     }
 
     function renderSupabaseConfigFields() {
@@ -6301,13 +5995,17 @@
       updateSupabaseStatusUI();
 
       try {
+        const pushNonce = `${supabaseClientInstanceId}_${Date.now()}`;
         const payload = {
           items: state.items,
           sectors: state.sectors,
           deletedIds: state.deletedIds,
           userAffinity: state.userAffinity,
-          affinityUpdatedAt: state.affinityUpdatedAt
+          affinityUpdatedAt: state.affinityUpdatedAt,
+          _lastPushNonce: pushNonce
         };
+        lastPushedSyncNonce = pushNonce;
+        lastPushedPayloadSig = computeSyncPayloadSig(payload);
         const { error } = await client
           .from('nexo_sync')
           .upsert({
@@ -6398,6 +6096,7 @@
       const anonKey = (document.getElementById('cfg-sb-key')?.value || '').trim();
       const syncCode = (document.getElementById('cfg-sb-code')?.value || '').trim();
 
+      unsubscribeFromSupabaseRealtime();
       state.supabaseConfig = { url, anonKey, syncCode };
       supabaseClientInstance = null;
       supabaseClientSig = '';
@@ -6407,7 +6106,7 @@
       } catch (e) {}
 
       if (!isSupabaseConfigured()) {
-        state.supabaseSync = { status: 'unconfigured', lastSyncAt: 0, error: '' };
+        state.supabaseSync = { status: 'unconfigured', lastSyncAt: 0, error: '', realtimeActive: false };
         updateSupabaseStatusUI();
         showToast('Sincronización en la nube desactivada');
         return;
@@ -6422,6 +6121,7 @@
       }
 
       await pullAndMergeFromSupabase(false);
+      subscribeToSupabaseRealtime();
     }
 
     async function syncNowWithSupabase() {
@@ -6439,12 +6139,11 @@
     }
 
     /* =====================================================================
-       GESTOS TÁCTILES (Swipe horizontal móvil)
+       GESTOS TÁCTILES INTERACTIVOS (Swipe en tiempo real) + BLOQUEO ZOOM iOS
        ===================================================================== */
     function isInsideHorizontalScroll(el) {
       let cur = el;
       while (cur && cur !== document.body && cur.nodeType === 1) {
-        if (cur.id === 'graph-canvas') return true;
         if (cur.scrollWidth > cur.clientWidth + 6) {
           const style = window.getComputedStyle(cur);
           if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
@@ -6455,57 +6154,203 @@
     }
 
     function initTouchGestures() {
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchActive = false;
+      // Prevenir gesto de pinza en Safari móvil (iOS)
+      ['gesturestart', 'gesturechange'].forEach(evt => {
+        document.addEventListener(evt, (e) => {
+          e.preventDefault();
+        }, { passive: false });
+      });
+
+      let startX = 0;
+      let startY = 0;
+      let lastDx = 0;
+      let tracking = false;
+      let lockedAxis = null; // null | 'x' | 'y'
+      let activeEl = null;
+      let isAnimating = false;
+
+      const resetStyles = (node) => {
+        if (!node) return;
+        node.style.transition = '';
+        node.style.transform = '';
+        node.style.opacity = '';
+        node.style.willChange = '';
+      };
+
+      const springBack = (node) => {
+        if (!node) return;
+        node.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+        node.style.transform = 'translateX(0px)';
+        node.style.opacity = '1';
+        setTimeout(() => resetStyles(node), 290);
+      };
 
       document.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) {
-          touchActive = false;
-          return;
-        }
-        if (hasAnyModalOpen()) {
-          touchActive = false;
+        if (isAnimating || e.touches.length !== 1 || hasAnyModalOpen()) {
+          tracking = false;
           return;
         }
         const target = e.target;
         if (isEditableElement(target) || isInsideHorizontalScroll(target)) {
-          touchActive = false;
+          tracking = false;
           return;
         }
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-        touchActive = true;
+        const viewEl = document.getElementById(`view-${state.currentView}`);
+        if (!viewEl || viewEl.classList.contains('hidden')) {
+          tracking = false;
+          return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        lastDx = 0;
+        lockedAxis = null;
+        activeEl = viewEl;
+        tracking = true;
       }, { passive: true });
 
-      document.addEventListener('touchend', (e) => {
-        if (!touchActive || !e.changedTouches || e.changedTouches.length === 0) return;
-        touchActive = false;
-        if (hasAnyModalOpen()) return;
+      document.addEventListener('touchmove', (e) => {
+        if (!tracking || !activeEl || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
 
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (lockedAxis === null) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+            lockedAxis = 'x';
+          } else {
+            lockedAxis = 'y';
+            tracking = false;
+            return;
+          }
+        }
 
-        if (Math.abs(dx) <= 65 || Math.abs(dx) <= Math.abs(dy) * 1.6) return;
+        if (lockedAxis === 'x') {
+          e.preventDefault();
+          lastDx = dx;
+          let visualX = dx;
 
-        // En la Ficha: deslizar de izquierda a derecha vuelve atrás
+          if (state.currentView === 'detail') {
+            if (dx > 0) {
+              visualX = dx;
+              activeEl.style.opacity = String(Math.max(0.42, 1 - (dx / 420)));
+            } else {
+              visualX = dx * 0.22;
+              activeEl.style.opacity = '1';
+            }
+          } else if (state.currentView === 'home') {
+            // Inicio ↔ Biblioteca: solo hay vista a la derecha (dx < 0)
+            visualX = dx > 0 ? dx * 0.25 : dx;
+          } else if (state.currentView === 'library') {
+            // Biblioteca ↔ Inicio: solo hay vista a la izquierda (dx > 0)
+            visualX = dx < 0 ? dx * 0.25 : dx;
+          }
+
+          activeEl.style.transition = 'none';
+          activeEl.style.willChange = 'transform, opacity';
+          activeEl.style.transform = `translateX(${visualX}px)`;
+        }
+      }, { passive: false });
+
+      const finishGesture = () => {
+        if (!tracking || !activeEl) return;
+        const el = activeEl;
+        const dx = lastDx;
+        const axis = lockedAxis;
+        tracking = false;
+        lockedAxis = null;
+        activeEl = null;
+
+        if (axis !== 'x') return;
+
+        if (hasAnyModalOpen()) {
+          springBack(el);
+          return;
+        }
+
+        // Volver atrás en la Ficha (#view-detail)
         if (state.currentView === 'detail') {
-          if (dx > 65) {
-            switchView(state.previousView || 'library');
+          if (dx > 85) {
+            isAnimating = true;
+            el.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+            el.style.transform = `translateX(${Math.min(window.innerWidth, 420)}px)`;
+            el.style.opacity = '0';
+            setTimeout(() => {
+              resetStyles(el);
+              const targetView = state.previousView === 'home' ? 'home' : 'library';
+              switchView(targetView);
+              const nextEl = document.getElementById(`view-${targetView}`);
+              if (nextEl) {
+                nextEl.style.transition = 'none';
+                nextEl.style.transform = 'translateX(-28px)';
+                nextEl.style.opacity = '0.5';
+                void nextEl.offsetWidth;
+                nextEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+                nextEl.style.transform = 'translateX(0px)';
+                nextEl.style.opacity = '1';
+                setTimeout(() => {
+                  resetStyles(nextEl);
+                  isAnimating = false;
+                }, 250);
+              } else {
+                isAnimating = false;
+              }
+            }, 210);
+          } else {
+            springBack(el);
           }
           return;
         }
 
-        // En vistas principales: home ↔ library ↔ map
-        const order = ['home', 'library', 'map'];
-        const curIdx = order.indexOf(state.currentView);
-        if (curIdx === -1) return;
-
-        if (dx < -65 && curIdx < order.length - 1) {
-          switchView(order[curIdx + 1]);
-        } else if (dx > 65 && curIdx > 0) {
-          switchView(order[curIdx - 1]);
+        // Entre vistas principales (Inicio ↔ Biblioteca)
+        let nextView = null;
+        let direction = 0; // -1 hacia la izquierda, +1 hacia la derecha
+        if (state.currentView === 'home' && dx < -75) {
+          nextView = 'library';
+          direction = -1;
+        } else if (state.currentView === 'library' && dx > 75) {
+          nextView = 'home';
+          direction = 1;
         }
+
+        if (nextView) {
+          isAnimating = true;
+          const exitDist = Math.min(window.innerWidth * 0.45, 220);
+          el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
+          el.style.transform = `translateX(${direction * exitDist}px)`;
+          el.style.opacity = '0';
+          setTimeout(() => {
+            resetStyles(el);
+            switchView(nextView);
+            const nextEl = document.getElementById(`view-${nextView}`);
+            if (nextEl) {
+              nextEl.style.transition = 'none';
+              nextEl.style.transform = `translateX(${-direction * 48}px)`;
+              nextEl.style.opacity = '0.35';
+              void nextEl.offsetWidth;
+              nextEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+              nextEl.style.transform = 'translateX(0px)';
+              nextEl.style.opacity = '1';
+              setTimeout(() => {
+                resetStyles(nextEl);
+                isAnimating = false;
+              }, 270);
+            } else {
+              isAnimating = false;
+            }
+          }, 175);
+        } else {
+          springBack(el);
+        }
+      };
+
+      document.addEventListener('touchend', finishGesture, { passive: true });
+      document.addEventListener('touchcancel', () => {
+        if (tracking && activeEl && lockedAxis === 'x') {
+          springBack(activeEl);
+        }
+        tracking = false;
+        lockedAxis = null;
+        activeEl = null;
       }, { passive: true });
     }
 
@@ -6598,9 +6443,10 @@
       updateSupabaseStatusUI();
       lucide.createIcons();
 
-      // Sincronización inicial en segundo plano (local-first, sin bloquear la interfaz)
+      // Sincronización inicial en segundo plano + suscripción en tiempo real (local-first)
       if (isSupabaseConfigured()) {
         pullAndMergeFromSupabase(true);
+        subscribeToSupabaseRealtime();
       }
 
       document.addEventListener('visibilitychange', () => {
