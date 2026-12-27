@@ -385,45 +385,15 @@
       color: #A7F3D0;
     }
 
-    /* Carrusel Horizontal Real (Pager Inicio ↔ Biblioteca tipo YouTube iOS) */
+    /* Vistas separadas y optimización de tarjetas */
     #views-stage {
       position: relative;
-    }
-    #views-pager-viewport {
-      overflow-x: hidden;
-      width: 100%;
-      touch-action: pan-y;
-    }
-    #views-pager-viewport.pager-under-detail {
-      position: absolute;
-      inset: 0 0 auto 0;
-      width: 100%;
-      max-height: 100vh;
-      overflow: hidden;
-      z-index: 10;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    #views-pager-track {
-      display: flex;
-      align-items: flex-start;
-      width: 200%;
-      transform: translate3d(0%, 0, 0);
-    }
-    #views-pager-track > section {
-      width: 50%;
-      flex-shrink: 0;
-      min-width: 0;
     }
     #library-grid > article,
     #in-progress-grid > article,
     #safeplace-grid > article {
       content-visibility: auto;
       contain-intrinsic-size: auto 230px;
-    }
-    .pager-inactive-clamp {
-      max-height: 100vh;
-      overflow: hidden;
     }
     #view-detail {
       position: relative;
@@ -860,14 +830,10 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pt-10 lg:pb-10">
 
     <div id="views-stage">
-      <!-- Carrusel Horizontal Real: Inicio ↔ Biblioteca -->
-      <div id="views-pager-viewport">
-        <div id="views-pager-track">
-
-        <!-- ==========================================
-             VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
-             ========================================== -->
-        <section id="view-home" class="space-y-10">
+      <!-- ==========================================
+           VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
+           ========================================== -->
+      <section id="view-home" class="space-y-10">
       <!-- Saludo y Resumen Editorial -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/5 pb-8">
         <div class="max-w-2xl">
@@ -977,7 +943,7 @@
     <!-- ==========================================
          VISTA 2: BIBLIOTECA & FILTROS
          ========================================== -->
-    <section id="view-library" class="space-y-6 pager-inactive-clamp">
+    <section id="view-library" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/5 pb-6">
         <div>
           <p id="library-eyebrow" class="text-ambermuted text-xs uppercase tracking-[0.2em] mb-1">Catálogo · Literatura</p>
@@ -1069,9 +1035,6 @@
         <!-- Renderizado por JS -->
       </div>
     </section>
-
-      </div>
-    </div>
 
     <!-- ==========================================
          VISTA 3: FICHA / INFO IMDb DE LA OBRA
@@ -2410,6 +2373,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       state.dimension = targetDim;
       state.activeTagFilter = '';
       state.activeSagaFilter = '';
+      state.savedScrollY = { home: 0, library: 0 };
+      window.scrollTo(0, 0);
       try { localStorage.setItem(DIM_STORAGE_KEY, targetDim); } catch (e) {}
       applyDimensionUI(true, triggerEl);
       if (!silent) {
@@ -2575,48 +2540,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     /* =====================================================================
-       NAVEGACIÓN ENTRE VISTAS & CARRUSEL HORIZONTAL (PAGER)
+       NAVEGACIÓN ENTRE VISTAS & MEMORIA DE SCROLL INDEPENDIENTE
        ===================================================================== */
-    let pagerClampTimer = null;
     let homeDirty = true;
     let libraryDirty = true;
 
     function markViewsDirty(home = true, library = true) {
       if (home) homeDirty = true;
       if (library) libraryDirty = true;
-    }
-
-    function clearPagerClamps() {
-      clearTimeout(pagerClampTimer);
-      pagerClampTimer = null;
-      const homeEl = document.getElementById('view-home');
-      const libEl = document.getElementById('view-library');
-      if (homeEl) homeEl.classList.remove('pager-inactive-clamp');
-      if (libEl) libEl.classList.remove('pager-inactive-clamp');
-    }
-
-    function applyPagerClampForActive(activeView, delayMs = 0) {
-      clearTimeout(pagerClampTimer);
-      const run = () => {
-        pagerClampTimer = null;
-        const track = document.getElementById('views-pager-track');
-        if (track) track.style.willChange = '';
-        const homeEl = document.getElementById('view-home');
-        const libEl = document.getElementById('view-library');
-        if (!homeEl || !libEl) return;
-        if (activeView === 'home') {
-          homeEl.classList.remove('pager-inactive-clamp');
-          libEl.classList.add('pager-inactive-clamp');
-        } else if (activeView === 'library') {
-          libEl.classList.remove('pager-inactive-clamp');
-          homeEl.classList.add('pager-inactive-clamp');
-        }
-      };
-      if (delayMs > 0) {
-        pagerClampTimer = setTimeout(run, delayMs);
-      } else {
-        run();
-      }
     }
 
     function updateNavActiveUI(view) {
@@ -2642,37 +2573,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
     }
 
-    function setPagerPosition(view, animate = true, durationMs = 340) {
-      const track = document.getElementById('views-pager-track');
-      if (!track) return;
-      const targetPercent = view === 'library' ? '-50%' : '0%';
-      clearPagerClamps();
-      track.style.animation = 'none';
-      if (animate) {
-        track.style.willChange = 'transform';
-        void track.offsetWidth;
-        track.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
-        applyPagerClampForActive(view, durationMs + 25);
-      } else {
-        track.style.transition = 'none';
-        track.style.willChange = '';
-        track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
-        applyPagerClampForActive(view, 0);
-      }
-    }
-
-    function resetPagerUnderlayStyles(viewport) {
-      if (!viewport) return;
-      viewport.style.visibility = '';
-      viewport.style.transition = '';
-      viewport.style.transform = '';
-      viewport.style.opacity = '';
-      viewport.style.willChange = '';
-      viewport.style.top = '';
-      viewport.style.pointerEvents = '';
-    }
-
     function restoreSavedScroll(view) {
       const rawY = (state.savedScrollY && state.savedScrollY[view]) || 0;
       requestAnimationFrame(() => {
@@ -2692,52 +2592,40 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         view = 'home';
       }
       const prevView = state.currentView;
+      if (!state.savedScrollY) state.savedScrollY = { home: 0, library: 0 };
+      if ((prevView === 'home' || prevView === 'library') && prevView !== view) {
+        state.savedScrollY[prevView] = window.scrollY || window.pageYOffset || 0;
+      }
       if (view !== 'detail' && prevView !== 'detail') {
         state.previousView = view;
       }
       state.currentView = view;
       updateNavActiveUI(view);
 
-      // Si viene desde el gesto táctil, no interrumpir la transición activa ni reconstruir DOM en mitad del arrastre
-      if (options.fromSwipe) {
-        return;
-      }
-
-      const pagerViewport = document.getElementById('views-pager-viewport');
+      const homeEl = document.getElementById('view-home');
+      const libraryEl = document.getElementById('view-library');
       const detailEl = document.getElementById('view-detail');
 
+      if (detailEl) {
+        detailEl.classList.remove('detail-swiping');
+        detailEl.style.animation = '';
+        detailEl.style.transition = '';
+        detailEl.style.transform = '';
+        detailEl.style.opacity = '';
+        detailEl.style.willChange = '';
+        detailEl.style.pointerEvents = '';
+      }
+
       if (view === 'detail') {
-        if (pagerViewport) {
-          const underView = state.previousView === 'home' ? 'home' : 'library';
-          setPagerPosition(underView, false);
-          resetPagerUnderlayStyles(pagerViewport);
-          pagerViewport.classList.remove('hidden');
-          pagerViewport.classList.add('pager-under-detail');
-        }
-        if (detailEl) {
-          detailEl.classList.remove('detail-swiping');
-          detailEl.style.animation = '';
-          detailEl.style.transition = '';
-          detailEl.style.transform = '';
-          detailEl.style.opacity = '';
-          detailEl.style.willChange = '';
-          detailEl.classList.remove('hidden');
-        }
+        if (homeEl) homeEl.classList.add('hidden');
+        if (libraryEl) libraryEl.classList.add('hidden');
+        if (detailEl) detailEl.classList.remove('hidden');
         renderDetailView();
+        window.scrollTo(0, 0);
       } else {
-        if (detailEl) {
-          detailEl.classList.add('hidden');
-          detailEl.classList.remove('detail-swiping');
-          detailEl.style.animation = '';
-          detailEl.style.transition = '';
-          detailEl.style.transform = '';
-          detailEl.style.opacity = '';
-          detailEl.style.willChange = '';
-        }
-        if (pagerViewport) {
-          pagerViewport.classList.remove('hidden', 'pager-under-detail');
-          resetPagerUnderlayStyles(pagerViewport);
-        }
+        if (detailEl) detailEl.classList.add('hidden');
+        if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
+        if (libraryEl) libraryEl.classList.toggle('hidden', view !== 'library');
 
         if (view === 'home') {
           if (homeDirty) renderHome();
@@ -2755,13 +2643,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
         }
 
-        const shouldAnimate = options.animate !== undefined
-          ? Boolean(options.animate)
-          : (prevView !== 'detail' && prevView !== view);
-        const durationMs = Number(options.durationMs) || 340;
-        setPagerPosition(view, shouldAnimate, durationMs);
-
-        if (prevView === 'detail' && (view === 'home' || view === 'library')) {
+        if (presetStatus || options.resetScroll === true) {
+          state.savedScrollY[view] = 0;
+          restoreSavedScroll(view);
+        } else if (prevView !== view) {
           restoreSavedScroll(view);
         }
       }
@@ -3006,7 +2891,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (prioEl) prioEl.value = 'ALL';
       if (searchEl) searchEl.value = clean;
       libraryDirty = true;
-      switchView('library');
+      switchView('library', null, { resetScroll: true });
       showToast(`Filtrando por "${clean}"`);
     }
 
@@ -4131,7 +4016,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       populateSectorSelects();
       document.getElementById('filter-sector').value = sector;
       libraryDirty = true;
-      switchView('library');
+      switchView('library', null, { resetScroll: true });
     }
 
     function populateSectorSelects(itemType = null) {
@@ -4439,7 +4324,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (sectorSel) sectorSel.value = 'ALL';
       if (prioSel) prioSel.value = 'ALL';
       libraryDirty = true;
-      switchView('library');
+      switchView('library', null, { resetScroll: true });
       showToast(`Filtrando por #${clean}`);
     }
 
@@ -4455,7 +4340,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (sectorSel) sectorSel.value = 'ALL';
       if (prioSel) prioSel.value = 'ALL';
       libraryDirty = true;
-      switchView('library');
+      switchView('library', null, { resetScroll: true });
       showToast(`Saga: ${clean}`);
     }
 
@@ -7785,17 +7670,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       let startY = 0;
       let startTime = 0;
       let lastX = 0;
+      let lastY = 0;
       let lastTime = 0;
       let velocity = 0;
       let lastDx = 0;
+      let lastDy = 0;
       let viewportWidth = 0;
-      let basePx = 0;
-      let currentTrackPx = 0;
       let currentDetailPx = 0;
-      let detailUnderlayRevealed = false;
       let tracking = false;
       let lockedAxis = null; // null | 'x' | 'y'
-      let gestureMode = null; // 'pager' | 'detail'
+      let gestureMode = null; // 'tabs' | 'detail'
       let isAnimating = false;
       let rafId = null;
       let settleTimer = null;
@@ -7818,77 +7702,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         node.style.pointerEvents = '';
       };
 
-      const revealUnderlayForDetail = () => {
-        const pagerViewport = document.getElementById('views-pager-viewport');
-        if (!pagerViewport) return;
-        const underView = state.previousView === 'home' ? 'home' : 'library';
-        setPagerPosition(underView, false);
-        pagerViewport.classList.remove('hidden');
-        pagerViewport.classList.add('pager-under-detail');
-        pagerViewport.style.top = `${window.scrollY || window.pageYOffset || 0}px`;
-        pagerViewport.style.visibility = 'visible';
-        detailUnderlayRevealed = true;
-      };
-
-      const animateDetailSpringBack = (detailEl, pagerViewport) => {
+      const animateDetailSpringBack = (detailEl) => {
         isAnimating = true;
         clearTimeout(settleTimer);
         if (detailEl) {
           detailEl.style.animation = 'none';
-          detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+          detailEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
+          requestAnimationFrame(() => {
+            detailEl.style.transform = 'translate3d(0px, 0, 0)';
+          });
         }
-        requestAnimationFrame(() => {
-          if (detailEl) detailEl.style.transform = 'translate3d(0px, 0, 0)';
-        });
         settleTimer = setTimeout(() => {
           resetDetailStyles(detailEl);
-          if (pagerViewport) resetPagerUnderlayStyles(pagerViewport);
-          detailUnderlayRevealed = false;
           isAnimating = false;
-        }, 310);
-      };
-
-      const animatePagerToTargetPx = (targetView, targetPx) => {
-        const track = document.getElementById('views-pager-track');
-        if (!track) {
-          isAnimating = false;
-          return;
-        }
-        isAnimating = true;
-        clearTimeout(settleTimer);
-
-        // Asegurar que la posición de partida exacta en px esté pintada sin transición
-        track.style.animation = 'none';
-        track.style.transition = 'none';
-        track.style.willChange = 'transform';
-        track.style.transform = `translate3d(${currentTrackPx}px, 0, 0)`;
-
-        // Actualizar botones de navegación y estado de inmediato sin reconstruir el DOM
-        if (targetView !== state.currentView) {
-          switchView(targetView, null, { fromSwipe: true });
-        }
-
-        // Forzar commit de la posición actual antes de activar la transición en px
-        void track.offsetWidth;
-        track.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
-        requestAnimationFrame(() => {
-          track.style.transform = `translate3d(${targetPx}px, 0, 0)`;
-        });
-
-        settleTimer = setTimeout(() => {
-          // Al terminar la animación, fijar estado limpio en % (misma posición visual), limpiar will-change y clamplear la vista inactiva
-          track.style.transition = 'none';
-          track.style.willChange = '';
-          track.style.transform = targetView === 'library' ? 'translate3d(-50%, 0, 0)' : 'translate3d(0%, 0, 0)';
-          if (targetView === 'library' && libraryDirty) {
-            populateSectorSelects();
-            renderLibrary();
-          } else if (targetView === 'home' && homeDirty) {
-            renderHome();
-          }
-          applyPagerClampForActive(targetView, 0);
-          isAnimating = false;
-        }, 330);
+        }, 270);
       };
 
       document.addEventListener('touchstart', (e) => {
@@ -7902,8 +7729,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           return;
         }
 
-        const isDetail = state.currentView === 'detail';
-        if (isDetail) {
+        if (state.currentView === 'detail') {
           const detailEl = document.getElementById('view-detail');
           if (!detailEl || detailEl.classList.contains('hidden')) {
             tracking = false;
@@ -7911,20 +7737,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
           gestureMode = 'detail';
           viewportWidth = detailEl.clientWidth || window.innerWidth || 375;
-          basePx = 0;
           currentDetailPx = 0;
-          detailUnderlayRevealed = false;
         } else if (state.currentView === 'home' || state.currentView === 'library') {
-          const viewport = document.getElementById('views-pager-viewport');
-          const track = document.getElementById('views-pager-track');
-          if (!viewport || !track || viewport.classList.contains('hidden')) {
-            tracking = false;
-            return;
-          }
-          gestureMode = 'pager';
-          viewportWidth = viewport.clientWidth || window.innerWidth || 375;
-          basePx = state.currentView === 'library' ? -viewportWidth : 0;
-          currentTrackPx = basePx;
+          gestureMode = 'tabs';
+          viewportWidth = window.innerWidth || 375;
         } else {
           tracking = false;
           return;
@@ -7936,9 +7752,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         startY = touch.clientY;
         startTime = performance.now();
         lastX = startX;
+        lastY = startY;
         lastTime = startTime;
         velocity = 0;
         lastDx = 0;
+        lastDy = 0;
         lockedAxis = null;
         tracking = true;
       }, { passive: true });
@@ -7953,29 +7771,27 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (dtStep > 0) {
           velocity = (touch.clientX - lastX) / dtStep; // px/ms
           lastX = touch.clientX;
+          lastY = touch.clientY;
           lastTime = now;
+        }
+        lastDx = dx;
+        lastDy = dy;
+
+        // En Inicio y Biblioteca no arrastramos el DOM: solo medimos el gesto para cambiar al soltar
+        if (gestureMode === 'tabs') {
+          return;
         }
 
         if (lockedAxis === null) {
           if (Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
-          if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          if (dx > 6 && dx > Math.abs(dy) * 1.15) {
             lockedAxis = 'x';
-            if (gestureMode === 'pager') {
-              clearPagerClamps();
-              const track = document.getElementById('views-pager-track');
-              if (track) {
-                track.style.animation = 'none';
-                track.style.transition = 'none';
-                track.style.willChange = 'transform';
-                track.style.transform = `translate3d(${basePx}px, 0, 0)`;
-              }
-            } else if (gestureMode === 'detail') {
-              const detailEl = document.getElementById('view-detail');
-              if (detailEl) {
-                detailEl.style.animation = 'none';
-                detailEl.style.transition = 'none';
-                detailEl.style.willChange = 'transform';
-              }
+            const detailEl = document.getElementById('view-detail');
+            if (detailEl) {
+              detailEl.classList.add('detail-swiping');
+              detailEl.style.animation = 'none';
+              detailEl.style.transition = 'none';
+              detailEl.style.willChange = 'transform';
             }
           } else {
             lockedAxis = 'y';
@@ -7984,50 +7800,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
         }
 
-        if (lockedAxis === 'x') {
+        if (lockedAxis === 'x' && gestureMode === 'detail') {
           e.preventDefault();
-          lastDx = dx;
-
-          if (gestureMode === 'pager') {
-            if (state.currentView === 'home') {
-              currentTrackPx = dx > 0 ? dx * 0.22 : Math.max(-viewportWidth, dx);
-            } else {
-              currentTrackPx = dx < 0 ? basePx + (dx * 0.22) : Math.min(0, basePx + dx);
-            }
-            if (rafId === null) {
-              rafId = requestAnimationFrame(() => {
-                rafId = null;
-                if (!tracking || gestureMode !== 'pager') return;
-                const track = document.getElementById('views-pager-track');
-                if (track) {
-                  track.style.transition = 'none';
-                  track.style.transform = `translate3d(${currentTrackPx}px, 0, 0)`;
-                }
-              });
-            }
-          } else if (gestureMode === 'detail') {
-            if (dx > 0) {
-              currentDetailPx = Math.min(viewportWidth, dx);
-              if (!detailUnderlayRevealed) {
-                revealUnderlayForDetail();
-                const detailEl = document.getElementById('view-detail');
-                if (detailEl) detailEl.classList.add('detail-swiping');
+          currentDetailPx = dx > 0 ? Math.min(viewportWidth, dx) : 0;
+          if (rafId === null) {
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              if (!tracking || gestureMode !== 'detail') return;
+              const detailEl = document.getElementById('view-detail');
+              if (detailEl) {
+                detailEl.style.animation = 'none';
+                detailEl.style.transition = 'none';
+                detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
               }
-            } else {
-              currentDetailPx = dx * 0.18;
-            }
-            if (rafId === null) {
-              rafId = requestAnimationFrame(() => {
-                rafId = null;
-                if (!tracking || gestureMode !== 'detail') return;
-                const detailEl = document.getElementById('view-detail');
-                if (detailEl) {
-                  detailEl.style.animation = 'none';
-                  detailEl.style.transition = 'none';
-                  detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
-                }
-              });
-            }
+            });
           }
         }
       }, { passive: false });
@@ -8036,6 +7822,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         cancelPendingFrame();
         if (!tracking) return;
         const dx = lastDx;
+        const dy = lastDy;
         const axis = lockedAxis;
         const mode = gestureMode;
         const totalDt = Math.max(1, performance.now() - startTime);
@@ -8046,16 +7833,28 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         lockedAxis = null;
         gestureMode = null;
 
-        if (axis !== 'x') return;
+        // Gesto ligero entre Inicio ↔ Biblioteca sin arrastrar toda la Biblioteca
+        if (mode === 'tabs') {
+          if (hasAnyModalOpen()) return;
+          const isClearHorizontal = Math.abs(dx) > Math.abs(dy) * 1.35;
+          const isSwipe = Math.abs(dx) > 65 || (Math.abs(dx) > 35 && Math.abs(effectiveVel) > 0.35);
+          if (!isClearHorizontal || !isSwipe) return;
 
-        // Volver atrás en la Ficha (#view-detail) estilo iOS revelando la vista anterior debajo
-        if (mode === 'detail') {
+          if (state.currentView === 'home' && dx < 0) {
+            switchView('library');
+          } else if (state.currentView === 'library' && dx > 0) {
+            switchView('home');
+          }
+          return;
+        }
+
+        // Volver atrás en la Ficha (#view-detail) deslizando únicamente #view-detail
+        if (mode === 'detail' && axis === 'x') {
           const detailEl = document.getElementById('view-detail');
-          const pagerViewport = document.getElementById('views-pager-viewport');
           if (!detailEl) return;
 
-          if (hasAnyModalOpen() || !detailUnderlayRevealed) {
-            animateDetailSpringBack(detailEl, pagerViewport);
+          if (hasAnyModalOpen()) {
+            animateDetailSpringBack(detailEl);
             return;
           }
 
@@ -8065,78 +7864,35 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             clearTimeout(settleTimer);
             const targetView = state.previousView === 'home' ? 'home' : 'library';
 
-            // Desactivar pointer-events solo durante la animación y animar únicamente #view-detail (sin transformar toda la biblioteca)
             detailEl.style.pointerEvents = 'none';
             detailEl.style.transition = 'none';
             detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
-            if (pagerViewport) {
-              pagerViewport.style.pointerEvents = 'none';
-            }
             void detailEl.offsetWidth;
 
             requestAnimationFrame(() => {
-              detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+              detailEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
               detailEl.style.transform = `translate3d(${viewportWidth}px, 0, 0)`;
             });
 
             settleTimer = setTimeout(() => {
-              detailEl.classList.add('hidden');
               resetDetailStyles(detailEl);
-              if (pagerViewport) {
-                pagerViewport.classList.remove('pager-under-detail');
-                resetPagerUnderlayStyles(pagerViewport);
-              }
-              detailUnderlayRevealed = false;
-              state.currentView = targetView;
-              updateNavActiveUI(targetView);
-              setPagerPosition(targetView, false);
-              restoreSavedScroll(targetView);
               isAnimating = false;
-            }, 305);
+              switchView(targetView);
+            }, 270);
           } else {
-            animateDetailSpringBack(detailEl, pagerViewport);
+            animateDetailSpringBack(detailEl);
           }
-          return;
-        }
-
-        // Carrusel Horizontal (Inicio ↔ Biblioteca) sin pop al soltar
-        if (mode === 'pager') {
-          if (hasAnyModalOpen()) {
-            const stayPx = state.currentView === 'library' ? -viewportWidth : 0;
-            animatePagerToTargetPx(state.currentView, stayPx);
-            return;
-          }
-          const passedDist = Math.abs(dx) > viewportWidth * 0.22;
-          const passedVel = Math.abs(effectiveVel) > 0.35;
-
-          let targetView = state.currentView;
-          if (state.currentView === 'home' && dx < 0 && (passedDist || passedVel)) {
-            targetView = 'library';
-          } else if (state.currentView === 'library' && dx > 0 && (passedDist || passedVel)) {
-            targetView = 'home';
-          }
-          const targetPx = targetView === 'library' ? -viewportWidth : 0;
-          animatePagerToTargetPx(targetView, targetPx);
         }
       };
 
       document.addEventListener('touchend', finishGesture, { passive: true });
       document.addEventListener('touchcancel', () => {
         cancelPendingFrame();
-        if (tracking && lockedAxis === 'x') {
-          const mode = gestureMode;
+        if (tracking && lockedAxis === 'x' && gestureMode === 'detail') {
           tracking = false;
           lockedAxis = null;
           gestureMode = null;
-          if (mode === 'pager') {
-            const stayPx = state.currentView === 'library' ? -viewportWidth : 0;
-            animatePagerToTargetPx(state.currentView, stayPx);
-          } else if (mode === 'detail') {
-            animateDetailSpringBack(
-              document.getElementById('view-detail'),
-              document.getElementById('views-pager-viewport')
-            );
-          }
+          animateDetailSpringBack(document.getElementById('view-detail'));
           return;
         }
         tracking = false;
@@ -8754,7 +8510,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       loadState();
       populateSectorSelects();
       applyDimensionUI(false);
-      setPagerPosition(state.currentView, false);
       initGlobalInteractions();
       initTouchGestures();
       initMobileDimPicker();
