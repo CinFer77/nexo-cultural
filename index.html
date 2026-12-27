@@ -763,7 +763,7 @@
       </div>
 
       <!-- Switcher / Portal de Dimensión (Literatura ↔ Cine ↔ Series) -->
-      <div class="relative flex items-center bg-charcoal p-1 rounded-full border border-white/10 shadow-inner w-[215px] sm:w-[290px] shrink-0" role="group" aria-label="Cambiar dimensión">
+      <div class="relative flex items-center bg-charcoal p-1 rounded-full border border-white/10 shadow-inner flex-1 min-w-0 max-w-[225px] sm:flex-none sm:w-[290px]" role="group" aria-label="Cambiar dimensión">
         <div class="dim-pill-indicator shadow-sm"></div>
         <button onclick="setDimension('Literatura', false, this)" id="dim-btn-lit" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-obsidian">
           <i data-lucide="book-open" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
@@ -790,7 +790,7 @@
       </nav>
 
       <!-- Acciones Rápidas -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <button onclick="openStatsModal()" title="Estadísticas" aria-label="Estadísticas" class="p-2 rounded-full text-muted hover:text-cream hover:bg-surface border border-transparent hover:border-white/10 transition-colors">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
         </button>
@@ -798,7 +798,7 @@
           <i data-lucide="database" class="w-4 h-4"></i>
           <span id="header-sync-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-obsidian"></span>
         </button>
-        <button onclick="openItemModal()" class="flex items-center gap-1.5 bg-cream text-obsidian hover:bg-ambermuted px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors shadow-sm">
+        <button onclick="openItemModal()" class="hidden sm:flex items-center gap-1.5 bg-cream text-obsidian hover:bg-ambermuted px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span id="add-btn-label" class="hidden sm:inline">Añadir libro</span>
         </button>
@@ -1611,25 +1611,27 @@ alter publication supabase_realtime add table nexo_sync;</pre>
   <!-- Modal: Estadísticas tipo Letterboxd -->
   <div id="stats-modal" class="modal-backdrop fixed inset-0 z-[65] hidden backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-charcoal border border-white/10 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
-      <div class="shrink-0 bg-charcoal px-6 py-4 border-b border-white/5 flex items-center justify-between gap-3 z-10">
-        <div>
-          <p class="text-[10px] uppercase tracking-[0.18em] text-ambermuted font-medium">Resumen editorial</p>
-          <h3 class="font-serif text-xl text-cream">Estadísticas</h3>
+      <div class="shrink-0 sticky top-0 bg-charcoal px-5 sm:px-6 py-4 border-b border-white/5 z-10">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.18em] text-ambermuted font-medium">Resumen editorial</p>
+            <h3 class="font-serif text-xl text-cream">Estadísticas</h3>
+          </div>
+          <button onclick="closeStatsModal()" aria-label="Cerrar estadísticas" class="text-muted hover:text-cream p-1.5 rounded-full hover:bg-surface transition-colors">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="inline-flex items-center bg-obsidian p-0.5 rounded-full border border-white/10" role="tablist" aria-label="Ámbito de estadísticas">
+        <div class="mt-3">
+          <div class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center bg-obsidian p-0.5 rounded-full border border-white/10" role="tablist" aria-label="Ámbito de estadísticas">
             <button type="button" id="stats-scope-dim" onclick="setStatsModalScope('dimension')"
-              class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian">
+              class="px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian whitespace-nowrap text-center">
               Literatura
             </button>
             <button type="button" id="stats-scope-all" onclick="setStatsModalScope('all')"
-              class="px-3 py-1 rounded-full text-[11px] font-medium transition-all text-muted hover:text-cream">
+              class="px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-medium transition-all text-muted hover:text-cream whitespace-nowrap text-center">
               Todo el Nexo
             </button>
           </div>
-          <button onclick="closeStatsModal()" class="text-muted hover:text-cream p-1 rounded-full hover:bg-surface">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
         </div>
       </div>
 
@@ -2637,6 +2639,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       viewport.style.transform = '';
       viewport.style.opacity = '';
       viewport.style.willChange = '';
+      viewport.style.top = '';
+      viewport.style.pointerEvents = '';
+    }
+
+    function restoreSavedScroll(view) {
+      const rawY = (state.savedScrollY && state.savedScrollY[view]) || 0;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo({ top: Math.min(rawY, maxY), left: 0, behavior: 'auto' });
+        });
+      });
     }
 
     function switchView(view, presetStatus = null, options = {}) {
@@ -2710,8 +2724,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         setPagerPosition(view, shouldAnimate, durationMs);
 
         if (prevView === 'detail' && (view === 'home' || view === 'library')) {
-          const restoreY = (state.savedScrollY && state.savedScrollY[view]) || 0;
-          requestAnimationFrame(() => window.scrollTo(0, restoreY));
+          restoreSavedScroll(view);
         }
       }
       lucide.createIcons();
@@ -2734,7 +2747,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         applyDimensionUI(false);
       }
       switchView('detail');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
 
     function parseMetaBadges(metaStr) {
@@ -7756,6 +7769,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         node.style.transform = '';
         node.style.opacity = '';
         node.style.willChange = '';
+        node.style.pointerEvents = '';
       };
 
       const revealUnderlayForDetail = () => {
@@ -7765,6 +7779,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         setPagerPosition(underView, false);
         pagerViewport.classList.remove('hidden');
         pagerViewport.classList.add('pager-under-detail');
+        pagerViewport.style.top = `${window.scrollY || window.pageYOffset || 0}px`;
         pagerViewport.style.visibility = 'visible';
         pagerViewport.style.transition = 'none';
         pagerViewport.style.willChange = 'transform, opacity';
@@ -8013,11 +8028,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             clearTimeout(settleTimer);
             const targetView = state.previousView === 'home' ? 'home' : 'library';
 
-            // Pintar estado actual antes de activar la transición sincronizada de ambas capas
+            // Desactivar pointer-events solo durante la animación y pintar estado actual antes de animar
+            detailEl.style.pointerEvents = 'none';
             detailEl.style.transition = 'none';
             detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
             if (pagerViewport) {
               const curProgress = Math.min(1, Math.max(0, currentDetailPx / viewportWidth));
+              pagerViewport.style.pointerEvents = 'none';
               pagerViewport.style.transition = 'none';
               pagerViewport.style.transform = `translate3d(${-viewportWidth * 0.25 * (1 - curProgress)}px, 0, 0)`;
               pagerViewport.style.opacity = String(0.55 + (0.45 * curProgress));
@@ -8045,8 +8062,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               state.currentView = targetView;
               updateNavActiveUI(targetView);
               setPagerPosition(targetView, false);
-              const restoreY = (state.savedScrollY && state.savedScrollY[targetView]) || 0;
-              requestAnimationFrame(() => window.scrollTo(0, restoreY));
+              restoreSavedScroll(targetView);
               isAnimating = false;
             }, 305);
           } else {
@@ -8151,8 +8167,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (!body) return;
 
       const curDim = normalizeDimensionKey(state.dimension);
-      const activeCls = 'px-3 py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian';
-      const idleCls = 'px-3 py-1 rounded-full text-[11px] font-medium transition-all text-muted hover:text-cream';
+      const activeCls = 'px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian whitespace-nowrap text-center';
+      const idleCls = 'px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-medium transition-all text-muted hover:text-cream whitespace-nowrap text-center';
       if (dimBtn) {
         dimBtn.textContent = curDim;
         dimBtn.className = statsModalScope === 'dimension' ? activeCls : idleCls;
