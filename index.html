@@ -200,8 +200,7 @@
     body[data-dimension="Literatura"] .hover\:border-white\/10:hover { border-color: rgba(243, 213, 155, 0.34) !important; }
     body[data-dimension="Literatura"] .hover\:bg-white\/10:hover { background-color: rgba(216, 162, 74, 0.12) !important; }
     body[data-dimension="Literatura"] .bg-charcoal {
-      background-color: rgba(26, 21, 17, 0.86) !important;
-      backdrop-filter: blur(10px);
+      background-color: rgba(26, 21, 17, 0.94) !important;
       box-shadow: var(--card-shadow);
     }
 
@@ -227,8 +226,7 @@
     body[data-dimension="Cine"] .hover\:border-white\/10:hover { border-color: rgba(44, 230, 216, 0.42) !important; }
     body[data-dimension="Cine"] .hover\:bg-white\/10:hover { background-color: rgba(255, 82, 142, 0.16) !important; }
     body[data-dimension="Cine"] .bg-charcoal {
-      background-color: rgba(30, 15, 48, 0.84) !important;
-      backdrop-filter: blur(10px);
+      background-color: rgba(30, 15, 48, 0.94) !important;
       box-shadow: var(--card-shadow);
     }
 
@@ -254,9 +252,23 @@
     body[data-dimension="Series"] .hover\:border-white\/10:hover { border-color: rgba(167, 243, 208, 0.38) !important; }
     body[data-dimension="Series"] .hover\:bg-white\/10:hover { background-color: rgba(52, 211, 153, 0.14) !important; }
     body[data-dimension="Series"] .bg-charcoal {
-      background-color: rgba(13, 30, 27, 0.86) !important;
-      backdrop-filter: blur(10px);
+      background-color: rgba(13, 30, 27, 0.94) !important;
       box-shadow: var(--card-shadow);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      body[data-dimension="Literatura"] .bg-charcoal {
+        background-color: rgba(26, 21, 17, 0.86) !important;
+        backdrop-filter: blur(10px);
+      }
+      body[data-dimension="Cine"] .bg-charcoal {
+        background-color: rgba(30, 15, 48, 0.84) !important;
+        backdrop-filter: blur(10px);
+      }
+      body[data-dimension="Series"] .bg-charcoal {
+        background-color: rgba(13, 30, 27, 0.86) !important;
+        backdrop-filter: blur(10px);
+      }
     }
 
     /* Degradado esmeralda Prestige TV en acentos clave de Series */
@@ -396,13 +408,18 @@
       display: flex;
       align-items: flex-start;
       width: 200%;
-      will-change: transform;
       transform: translate3d(0%, 0, 0);
     }
     #views-pager-track > section {
       width: 50%;
       flex-shrink: 0;
       min-width: 0;
+    }
+    #library-grid > article,
+    #in-progress-grid > article,
+    #safeplace-grid > article {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 230px;
     }
     .pager-inactive-clamp {
       max-height: 100vh;
@@ -2192,6 +2209,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function saveState(options = {}) {
+      markViewsDirty(true, true);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           sectors: state.sectors,
@@ -2295,15 +2313,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (filterActiveOpt) filterActiveOpt.textContent = isCine ? 'En cartelera' : 'En curso';
 
         state.recSeed = Math.random();
+        markViewsDirty(true, true);
         populateSectorSelects();
-        renderHome();
-        renderLibrary();
+        renderHome({ skipIcons: true });
+        renderLibrary({ skipIcons: true });
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           const curItem = state.items.find(i => i.id === state.detailItemId);
           if (!curItem || curItem.type !== getActiveType()) {
             switchView(state.previousView === 'home' ? 'home' : 'library', null, { animate: false });
           } else {
-            renderDetailView();
+            renderDetailView({ skipIcons: true });
           }
         }
         lucide.createIcons();
@@ -2559,6 +2578,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
        NAVEGACIÓN ENTRE VISTAS & CARRUSEL HORIZONTAL (PAGER)
        ===================================================================== */
     let pagerClampTimer = null;
+    let homeDirty = true;
+    let libraryDirty = true;
+
+    function markViewsDirty(home = true, library = true) {
+      if (home) homeDirty = true;
+      if (library) libraryDirty = true;
+    }
 
     function clearPagerClamps() {
       clearTimeout(pagerClampTimer);
@@ -2573,6 +2599,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       clearTimeout(pagerClampTimer);
       const run = () => {
         pagerClampTimer = null;
+        const track = document.getElementById('views-pager-track');
+        if (track) track.style.willChange = '';
         const homeEl = document.getElementById('view-home');
         const libEl = document.getElementById('view-library');
         if (!homeEl || !libEl) return;
@@ -2621,12 +2649,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       clearPagerClamps();
       track.style.animation = 'none';
       if (animate) {
+        track.style.willChange = 'transform';
         void track.offsetWidth;
         track.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
         track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
         applyPagerClampForActive(view, durationMs + 25);
       } else {
         track.style.transition = 'none';
+        track.style.willChange = '';
         track.style.transform = `translate3d(${targetPercent}, 0, 0)`;
         applyPagerClampForActive(view, 0);
       }
@@ -2710,11 +2740,19 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         }
 
         if (view === 'home') {
-          renderHome();
+          if (homeDirty) renderHome();
         } else if (view === 'library') {
-          if (presetStatus) document.getElementById('filter-status').value = presetStatus;
-          populateSectorSelects();
-          renderLibrary();
+          if (presetStatus) {
+            const statusEl = document.getElementById('filter-status');
+            if (statusEl && statusEl.value !== presetStatus) {
+              statusEl.value = presetStatus;
+              libraryDirty = true;
+            }
+          }
+          if (libraryDirty) {
+            populateSectorSelects();
+            renderLibrary();
+          }
         }
 
         const shouldAnimate = options.animate !== undefined
@@ -2727,7 +2765,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           restoreSavedScroll(view);
         }
       }
-      lucide.createIcons();
     }
 
     function openItemDetail(id) {
@@ -2892,7 +2929,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         <div class="flex items-center gap-2.5 bg-obsidian/55 border border-white/5 rounded-xl p-2.5 min-w-0">
           <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
             ${photoUrl ? `
-              <img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(member.name)}" loading="lazy"
+              <img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(member.name)}" loading="lazy" decoding="async"
                 class="w-full h-full object-cover"
                 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
               <span class="hidden text-[11px] font-semibold text-ambermuted">${escapeHTML(initials)}</span>
@@ -2968,6 +3005,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (sectorEl) sectorEl.value = 'ALL';
       if (prioEl) prioEl.value = 'ALL';
       if (searchEl) searchEl.value = clean;
+      libraryDirty = true;
       switchView('library');
       showToast(`Filtrando por "${clean}"`);
     }
@@ -2976,6 +3014,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const searchEl = document.getElementById('filter-search');
       if (!searchEl) return;
       searchEl.value = '';
+      libraryDirty = true;
       renderLibrary();
       searchEl.focus();
     }
@@ -3125,7 +3164,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
     }
 
-    function renderDetailView() {
+    function renderDetailView(options = {}) {
       const container = document.getElementById('view-detail');
       const item = state.items.find(i => i.id === state.detailItemId);
       if (!item) {
@@ -3436,7 +3475,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           `}
         </div>
       `;
-      lucide.createIcons();
+      if (!options.skipIcons) lucide.createIcons();
     }
 
     /* =====================================================================
@@ -3781,11 +3820,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       refreshRecommendation(false);
     }
 
-    function refreshRecommendation(reseed = false) {
+    function refreshRecommendation(reseed = false, skipIcons = false) {
       if (reseed) state.recSeed = Math.random();
       updateRecommenderModeChips();
       const ranked = getRankedRecommendations(state.recommenderMode);
-      renderRecommendationFeed(ranked);
+      renderRecommendationFeed(ranked, skipIcons);
     }
 
     function acceptRecommendation(id) {
@@ -3817,7 +3856,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       showToast(`"${item.title}" pospuesta 48h · Mostrando otra opción`);
     }
 
-    function renderRecommendationFeed(ranked) {
+    function renderRecommendationFeed(ranked, skipIcons = false) {
       const container = document.getElementById('recommendation-feed');
       if (!container) return;
 
@@ -4007,10 +4046,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       ` : '';
 
       container.innerHTML = featuredHTML + secondaryHTML;
-      lucide.createIcons();
+      if (!skipIcons) lucide.createIcons();
     }
 
-    function renderHome() {
+    function renderHome(options = {}) {
       const dimItems = getDimensionItems();
       const pendingCount = dimItems.filter(i => i.status === 'Pendiente').length;
       const activeCount = dimItems.filter(i => i.status === 'En curso').length;
@@ -4038,7 +4077,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       `;
 
       // Feed inteligente de recomendaciones tipo Pinterest
-      refreshRecommendation(false);
+      refreshRecommendation(false, true);
 
       // En curso (Literatura / Series) / En cartelera (Cine)
       const activeItems = dimItems.filter(i => i.status === 'En curso');
@@ -4084,12 +4123,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           </button>
         `;
       }).join('');
-      lucide.createIcons();
+      homeDirty = false;
+      if (!options.skipIcons) lucide.createIcons();
     }
 
     function filterBySector(sector) {
       populateSectorSelects();
       document.getElementById('filter-sector').value = sector;
+      libraryDirty = true;
       switchView('library');
     }
 
@@ -4138,7 +4179,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         const icon = getTypeIcon(item.type);
         const safeTitle = escapeAttr(item.title);
         return `
-          <img src="${escapeAttr(item.coverUrl)}" alt="${safeTitle}" loading="lazy"
+          <img src="${escapeAttr(item.coverUrl)}" alt="${safeTitle}" loading="lazy" decoding="async"
             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
           <div class="hidden cover-fallback w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-gradient-to-br from-surface to-obsidian text-muted">
@@ -4255,7 +4296,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               class="relative w-20 h-[120px] sm:w-24 sm:h-36 aspect-[2/3] self-start shrink-0 rounded-xl overflow-hidden border border-white/10 bg-surface cursor-pointer shadow-md">
               ${buildCoverHTML(item, 'text-[10px]')}
               ${!item.coverUrl ? `
-                <div class="absolute inset-x-0 bottom-0 bg-obsidian/80 backdrop-blur-sm py-1 text-center text-[9px] text-ambermuted opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="absolute inset-x-0 bottom-0 bg-obsidian/90 py-1 text-center text-[9px] text-ambermuted opacity-0 group-hover:opacity-100 transition-opacity">
                   + Portada
                 </div>
               ` : ''}
@@ -4397,6 +4438,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (statusSel) statusSel.value = 'ALL';
       if (sectorSel) sectorSel.value = 'ALL';
       if (prioSel) prioSel.value = 'ALL';
+      libraryDirty = true;
       switchView('library');
       showToast(`Filtrando por #${clean}`);
     }
@@ -4412,6 +4454,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (statusSel) statusSel.value = 'ALL';
       if (sectorSel) sectorSel.value = 'ALL';
       if (prioSel) prioSel.value = 'ALL';
+      libraryDirty = true;
       switchView('library');
       showToast(`Saga: ${clean}`);
     }
@@ -4419,10 +4462,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function clearActiveLibraryChip(kind) {
       if (kind === 'tag') state.activeTagFilter = '';
       if (kind === 'saga') state.activeSagaFilter = '';
+      libraryDirty = true;
       renderLibrary();
     }
 
-    function renderLibrary() {
+    function renderLibrary(options = {}) {
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
       const sector = document.getElementById('filter-sector').value;
       const status = document.getElementById('filter-status').value;
@@ -4560,7 +4604,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       } else {
         grid.innerHTML = filtered.map(item => createItemCardHTML(item)).join('');
       }
-      lucide.createIcons();
+      libraryDirty = false;
+      if (!options.skipIcons) lucide.createIcons();
     }
 
     let libraryFiltersOpen = false;
@@ -6628,11 +6673,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     let reviewModalRating = 0;
 
     function refreshAllViews(itemId = null) {
-      renderHome();
-      renderLibrary();
+      renderHome({ skipIcons: true });
+      renderLibrary({ skipIcons: true });
       if (!document.getElementById('view-detail').classList.contains('hidden')) {
-        renderDetailView();
+        renderDetailView({ skipIcons: true });
       }
+      lucide.createIcons();
     }
 
     function openReviewModal(id, mode = 'rate', reviewId = null) {
@@ -7781,8 +7827,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         pagerViewport.classList.add('pager-under-detail');
         pagerViewport.style.top = `${window.scrollY || window.pageYOffset || 0}px`;
         pagerViewport.style.visibility = 'visible';
-        pagerViewport.style.transition = 'none';
-        pagerViewport.style.willChange = 'transform, opacity';
         detailUnderlayRevealed = true;
       };
 
@@ -7793,15 +7837,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           detailEl.style.animation = 'none';
           detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
         }
-        if (pagerViewport && detailUnderlayRevealed) {
-          pagerViewport.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
-        }
         requestAnimationFrame(() => {
           if (detailEl) detailEl.style.transform = 'translate3d(0px, 0, 0)';
-          if (pagerViewport && detailUnderlayRevealed) {
-            pagerViewport.style.transform = `translate3d(${-viewportWidth * 0.25}px, 0, 0)`;
-            pagerViewport.style.opacity = '0.55';
-          }
         });
         settleTimer = setTimeout(() => {
           resetDetailStyles(detailEl);
@@ -7823,6 +7860,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         // Asegurar que la posición de partida exacta en px esté pintada sin transición
         track.style.animation = 'none';
         track.style.transition = 'none';
+        track.style.willChange = 'transform';
         track.style.transform = `translate3d(${currentTrackPx}px, 0, 0)`;
 
         // Actualizar botones de navegación y estado de inmediato sin reconstruir el DOM
@@ -7838,9 +7876,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         });
 
         settleTimer = setTimeout(() => {
-          // Al terminar la animación, fijar estado limpio en % (misma posición visual) y clamplear la vista inactiva
+          // Al terminar la animación, fijar estado limpio en % (misma posición visual), limpiar will-change y clamplear la vista inactiva
           track.style.transition = 'none';
+          track.style.willChange = '';
           track.style.transform = targetView === 'library' ? 'translate3d(-50%, 0, 0)' : 'translate3d(0%, 0, 0)';
+          if (targetView === 'library' && libraryDirty) {
+            populateSectorSelects();
+            renderLibrary();
+          } else if (targetView === 'home' && homeDirty) {
+            renderHome();
+          }
           applyPagerClampForActive(targetView, 0);
           isAnimating = false;
         }, 330);
@@ -7921,6 +7966,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               if (track) {
                 track.style.animation = 'none';
                 track.style.transition = 'none';
+                track.style.willChange = 'transform';
                 track.style.transform = `translate3d(${basePx}px, 0, 0)`;
               }
             } else if (gestureMode === 'detail') {
@@ -7975,19 +8021,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                 rafId = null;
                 if (!tracking || gestureMode !== 'detail') return;
                 const detailEl = document.getElementById('view-detail');
-                const pagerViewport = document.getElementById('views-pager-viewport');
                 if (detailEl) {
                   detailEl.style.animation = 'none';
                   detailEl.style.transition = 'none';
                   detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
-                }
-                if (pagerViewport && detailUnderlayRevealed) {
-                  const progress = Math.min(1, Math.max(0, currentDetailPx / viewportWidth));
-                  const underPx = -viewportWidth * 0.25 * (1 - progress);
-                  const underOpacity = 0.55 + (0.45 * progress);
-                  pagerViewport.style.transition = 'none';
-                  pagerViewport.style.transform = `translate3d(${underPx}px, 0, 0)`;
-                  pagerViewport.style.opacity = String(underOpacity);
                 }
               });
             }
@@ -8028,27 +8065,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             clearTimeout(settleTimer);
             const targetView = state.previousView === 'home' ? 'home' : 'library';
 
-            // Desactivar pointer-events solo durante la animación y pintar estado actual antes de animar
+            // Desactivar pointer-events solo durante la animación y animar únicamente #view-detail (sin transformar toda la biblioteca)
             detailEl.style.pointerEvents = 'none';
             detailEl.style.transition = 'none';
             detailEl.style.transform = `translate3d(${currentDetailPx}px, 0, 0)`;
             if (pagerViewport) {
-              const curProgress = Math.min(1, Math.max(0, currentDetailPx / viewportWidth));
               pagerViewport.style.pointerEvents = 'none';
-              pagerViewport.style.transition = 'none';
-              pagerViewport.style.transform = `translate3d(${-viewportWidth * 0.25 * (1 - curProgress)}px, 0, 0)`;
-              pagerViewport.style.opacity = String(0.55 + (0.45 * curProgress));
             }
             void detailEl.offsetWidth;
 
             requestAnimationFrame(() => {
-              detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+              detailEl.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
               detailEl.style.transform = `translate3d(${viewportWidth}px, 0, 0)`;
-              if (pagerViewport) {
-                pagerViewport.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
-                pagerViewport.style.transform = 'translate3d(0px, 0, 0)';
-                pagerViewport.style.opacity = '1';
-              }
             });
 
             settleTimer = setTimeout(() => {
@@ -8731,7 +8759,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       initTouchGestures();
       initMobileDimPicker();
       updateSupabaseStatusUI();
-      lucide.createIcons();
 
       // Sincronización inicial en segundo plano + suscripción en tiempo real (local-first)
       if (isSupabaseConfigured()) {
