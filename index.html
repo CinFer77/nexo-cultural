@@ -339,6 +339,28 @@
       border-radius: 16px;
     }
 
+    /* Panel plegable de filtros en Biblioteca */
+    .filters-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .filters-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .filters-collapse > div {
+      overflow: hidden;
+    }
+    .filters-chevron {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .filters-chevron.is-open,
+    #btn-toggle-library-filters[aria-expanded="true"] .filters-chevron {
+      transform: rotate(180deg);
+    }
+
     /* Switcher de Dimensión */
     .dim-pill-indicator {
       position: absolute;
@@ -738,56 +760,72 @@
         </div>
       </div>
 
-      <!-- Barra de Búsqueda y Filtros -->
-      <div class="bg-charcoal border border-white/5 rounded-2xl p-4 space-y-4">
-        <!-- Pestañas rápidas de estado, Favoritas y SafePlace -->
-        <div id="library-status-tabs" class="flex flex-wrap items-center gap-2 pb-3 border-b border-white/5">
-          <!-- Renderizado dinámicamente por renderLibraryTabs() -->
-        </div>
-
-        <div class="flex flex-col md:flex-row gap-3">
-          <!-- Búsqueda -->
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="filter-search" oninput="renderLibrary()" placeholder="Buscar por título, autor, nota, reseña o etiqueta..."
-              class="w-full bg-obsidian border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-cream placeholder:text-muted/60 focus:outline-none focus:border-ambermuted/60 transition-colors">
+      <!-- Panel plegable de Búsqueda, Filtros y Ordenación -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <!-- Chip de filtro activo por etiqueta o saga (siempre visible incluso plegado) -->
+          <div id="library-active-chip-bar" class="hidden flex-wrap items-center gap-2 min-w-0 flex-1">
+            <!-- Renderizado dinámicamente por renderLibrary() -->
           </div>
 
-          <!-- Filtros desplegables -->
-          <div class="flex flex-wrap gap-2">
-            <select id="filter-sector" onchange="renderLibrary()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60 max-w-[200px]">
-              <!-- Rellenado por JS -->
-            </select>
-
-            <select id="filter-status" onchange="onFilterStatusSelectChange()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
-              <option value="ALL">Cualquier estado</option>
-              <option value="Pendiente">Pendiente</option>
-              <option value="En curso" id="filter-status-active-opt">En curso</option>
-              <option value="Completado">Completado</option>
-              <option value="FAVORITES">★ Obras Favoritas (≥ 3,5)</option>
-              <option value="SAFEPLACE">♥ SafePlace</option>
-            </select>
-
-            <select id="filter-priority" onchange="renderLibrary()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
-              <option value="ALL">Cualquier prioridad</option>
-              <option value="Alta">Alta</option>
-              <option value="Media">Media</option>
-              <option value="Baja">Baja</option>
-            </select>
-
-            <select id="filter-sort" onchange="renderLibrary()" title="Ordenar biblioteca" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
-              <option value="recent">Ordenar: Más recientes</option>
-              <option value="priority">Prioridad (Alta → Baja)</option>
-              <option value="rating">Mejor valoradas (★)</option>
-              <option value="oldest_pending">Más antiguas pendientes</option>
-              <option value="title_az">Título (A–Z)</option>
-            </select>
-          </div>
+          <button type="button" id="btn-toggle-library-filters" onclick="toggleLibraryFilters()" aria-expanded="false" aria-controls="library-filters-collapse"
+            class="ml-auto inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-charcoal border border-white/10 text-muted hover:text-cream hover:border-ambermuted/40 transition-colors shrink-0">
+            <span id="library-filters-active-dot" class="hidden w-2 h-2 rounded-full bg-ambermuted shrink-0" title="Hay filtros activos"></span>
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-ambermuted"></i>
+            <span>Filtrar y ordenar</span>
+            <i id="library-filters-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 filters-chevron"></i>
+          </button>
         </div>
 
-        <!-- Chip de filtro activo por etiqueta o saga (aparece al clicar un #tag o saga) -->
-        <div id="library-active-chip-bar" class="hidden flex-wrap items-center gap-2 pt-1">
-          <!-- Renderizado dinámicamente por renderLibrary() -->
+        <div id="library-filters-collapse" class="filters-collapse">
+          <div>
+            <div class="bg-charcoal border border-white/5 rounded-2xl p-4 space-y-4">
+              <!-- Pestañas rápidas de estado, Favoritas y SafePlace -->
+              <div id="library-status-tabs" class="flex flex-wrap items-center gap-2 pb-3 border-b border-white/5">
+                <!-- Renderizado dinámicamente por renderLibraryTabs() -->
+              </div>
+
+              <div class="flex flex-col md:flex-row gap-3">
+                <!-- Búsqueda -->
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="filter-search" oninput="renderLibrary()" placeholder="Buscar por título, autor, nota, reseña o etiqueta..."
+                    class="w-full bg-obsidian border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-cream placeholder:text-muted/60 focus:outline-none focus:border-ambermuted/60 transition-colors">
+                </div>
+
+                <!-- Filtros desplegables -->
+                <div class="flex flex-wrap gap-2">
+                  <select id="filter-sector" onchange="renderLibrary()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60 max-w-[200px]">
+                    <!-- Rellenado por JS -->
+                  </select>
+
+                  <select id="filter-status" onchange="onFilterStatusSelectChange()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
+                    <option value="ALL">Cualquier estado</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="En curso" id="filter-status-active-opt">En curso</option>
+                    <option value="Completado">Completado</option>
+                    <option value="FAVORITES">★ Obras Favoritas (≥ 3,5)</option>
+                    <option value="SAFEPLACE">♥ SafePlace</option>
+                  </select>
+
+                  <select id="filter-priority" onchange="renderLibrary()" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
+                    <option value="ALL">Cualquier prioridad</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Media">Media</option>
+                    <option value="Baja">Baja</option>
+                  </select>
+
+                  <select id="filter-sort" onchange="renderLibrary()" title="Ordenar biblioteca" class="bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-cream focus:outline-none focus:border-ambermuted/60">
+                    <option value="recent">Ordenar: Más recientes</option>
+                    <option value="priority">Prioridad (Alta → Baja)</option>
+                    <option value="rating">Mejor valoradas (★)</option>
+                    <option value="oldest_pending">Más antiguas pendientes</option>
+                    <option value="title_az">Título (A–Z)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2385,41 +2423,36 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       };
 
       container.innerHTML = `
-        <!-- Barra superior de navegación y acciones -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-5">
-          <button onclick="switchView('${state.previousView || 'library'}')" class="inline-flex items-center gap-2 text-xs sm:text-sm text-muted hover:text-cream transition-colors">
-            <i data-lucide="arrow-left" class="w-4 h-4 text-ambermuted"></i>
-            <span>Volver a ${backLabel}</span>
+        <!-- Barra superior minimalista en una sola línea -->
+        <div class="flex items-center justify-between flex-nowrap gap-2 border-b border-white/5 pb-4">
+          <button onclick="switchView('${state.previousView || 'library'}')" title="Volver a ${backLabel}" aria-label="Volver a ${backLabel}"
+            class="p-2 rounded-full bg-surface/70 hover:bg-surface border border-white/10 text-ambermuted hover:text-cream transition-colors shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
           </button>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 shrink-0">
             ${isCompleted ? `
-              <button onclick="revisitItem('${item.id}')"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-surface hover:bg-ambermuted hover:text-obsidian border border-white/10 text-cream transition-colors">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>${getRevisitActionLabel(item.type)}</span>
+              <button onclick="revisitItem('${item.id}')" title="${getRevisitActionLabel(item.type)}" aria-label="${getRevisitActionLabel(item.type)}"
+                class="p-2.5 rounded-full bg-surface hover:bg-ambermuted hover:text-obsidian border border-white/10 text-cream transition-colors">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
               </button>
-              <button onclick="openReviewModal('${item.id}', 'rate')"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-ambermuted text-obsidian hover:bg-cream transition-colors">
-                <i data-lucide="star" class="w-3.5 h-3.5"></i>
-                <span>${reviews.length ? 'Nueva valoración' : 'Calificar'}</span>
+              <button onclick="openReviewModal('${item.id}', 'rate')" title="${reviews.length ? 'Nueva valoración' : 'Calificar'}" aria-label="${reviews.length ? 'Nueva valoración' : 'Calificar'}"
+                class="p-2.5 rounded-full bg-ambermuted text-obsidian hover:bg-cream transition-colors">
+                <i data-lucide="star" class="w-4 h-4"></i>
               </button>
             ` : `
-              <button onclick="openReviewModal('${item.id}', 'complete')"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-ambermuted text-obsidian hover:bg-cream transition-colors">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                <span>Completar y valorar</span>
+              <button onclick="openReviewModal('${item.id}', 'complete')" title="Completar y valorar" aria-label="Completar y valorar"
+                class="p-2.5 rounded-full bg-ambermuted text-obsidian hover:bg-cream transition-colors">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
               </button>
             `}
-            <button id="btn-detail-fetch-info" onclick="fetchDetailInfoForItem('${item.id}')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium border border-ambermuted/40 bg-ambermuted/10 text-ambermuted hover:bg-ambermuted hover:text-obsidian transition-colors">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>${item.meta || item.synopsis ? 'Actualizar info API' : 'Cargar info IMDb / API'}</span>
+            <button id="btn-detail-fetch-info" onclick="fetchDetailInfoForItem('${item.id}')" title="${item.meta || item.synopsis ? 'Actualizar info API' : 'Cargar info IMDb / API'}" aria-label="${item.meta || item.synopsis ? 'Actualizar info API' : 'Cargar info IMDb / API'}"
+              class="p-2.5 rounded-full border border-ambermuted/40 bg-ambermuted/10 text-ambermuted hover:bg-ambermuted hover:text-obsidian transition-colors">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
             </button>
-            <button onclick="openItemModal('${item.id}')"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-surface hover:bg-white/10 border border-white/10 text-cream transition-colors">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              <span>Editar</span>
+            <button onclick="openItemModal('${item.id}')" title="Editar" aria-label="Editar"
+              class="p-2.5 rounded-full bg-surface hover:bg-white/10 border border-white/10 text-cream transition-colors">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
@@ -3751,6 +3784,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       });
 
       document.getElementById('library-count').textContent = `${filtered.length} de ${dimItems.length} ${state.dimension === 'Literatura' ? 'libros' : 'películas'}`;
+      updateLibraryFiltersIndicator();
       const missingCount = dimItems.filter(i => !i.coverUrl).length;
       const autoBtn = document.getElementById('btn-autofill-dim-covers');
       if (autoBtn) {
@@ -3772,6 +3806,48 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         grid.innerHTML = filtered.map(item => createItemCardHTML(item)).join('');
       }
       lucide.createIcons();
+    }
+
+    let libraryFiltersOpen = false;
+
+    function hasActiveLibraryFilters() {
+      const search = (document.getElementById('filter-search')?.value || '').trim();
+      const sector = document.getElementById('filter-sector')?.value || 'ALL';
+      const status = document.getElementById('filter-status')?.value || 'ALL';
+      const priority = document.getElementById('filter-priority')?.value || 'ALL';
+      return Boolean(
+        search ||
+        sector !== 'ALL' ||
+        status !== 'ALL' ||
+        priority !== 'ALL' ||
+        state.activeTagFilter ||
+        state.activeSagaFilter
+      );
+    }
+
+    function updateLibraryFiltersIndicator() {
+      const dot = document.getElementById('library-filters-active-dot');
+      if (!dot) return;
+      if (!libraryFiltersOpen && hasActiveLibraryFilters()) {
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+    }
+
+    function setLibraryFiltersOpen(open) {
+      libraryFiltersOpen = Boolean(open);
+      const panel = document.getElementById('library-filters-collapse');
+      const btn = document.getElementById('btn-toggle-library-filters');
+      const chevron = document.getElementById('library-filters-chevron');
+      if (panel) panel.classList.toggle('is-open', libraryFiltersOpen);
+      if (chevron) chevron.classList.toggle('is-open', libraryFiltersOpen);
+      if (btn) btn.setAttribute('aria-expanded', libraryFiltersOpen ? 'true' : 'false');
+      updateLibraryFiltersIndicator();
+    }
+
+    function toggleLibraryFilters() {
+      setLibraryFiltersOpen(!libraryFiltersOpen);
     }
 
     /* =====================================================================
@@ -6985,10 +7061,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (e.key === '/') {
           e.preventDefault();
           if (state.currentView !== 'library') switchView('library');
+          setLibraryFiltersOpen(true);
           const searchInput = document.getElementById('filter-search');
           if (searchInput) {
-            searchInput.focus();
-            searchInput.select();
+            setTimeout(() => {
+              searchInput.focus();
+              searchInput.select();
+            }, 30);
           }
           return;
         }
