@@ -441,6 +441,27 @@
       transform: rotate(180deg);
     }
 
+    /* Desplegables suaves de Reparto y Equipo en la Ficha */
+    .credits-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .credits-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .credits-collapse > div {
+      overflow: hidden;
+    }
+    .credits-chevron {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    button[aria-expanded="true"] .credits-chevron {
+      transform: rotate(180deg);
+    }
+
     /* Selector rápido flotante de dimensiones en la isla móvil */
     #nav-mobile-dim {
       -webkit-touch-callout: none;
@@ -1795,6 +1816,72 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       return out;
     }
 
+    function normalizeCreditsModel(raw) {
+      const empty = { cast: [], writers: [], crew: [] };
+      if (!raw || typeof raw !== 'object') return empty;
+
+      const cast = [];
+      const seenCast = new Set();
+      if (Array.isArray(raw.cast)) {
+        for (const c of raw.cast) {
+          if (!c || !c.name) continue;
+          const name = String(c.name).trim();
+          if (!name) continue;
+          const key = name.toLowerCase();
+          if (seenCast.has(key)) continue;
+          seenCast.add(key);
+          const character = String(c.character || '').trim();
+          const photo = String(c.photo || '').trim();
+          const entry = { name, character };
+          if (photo) entry.photo = photo;
+          cast.push(entry);
+          if (cast.length >= 35) break;
+        }
+      }
+
+      const writers = [];
+      const seenWriters = new Set();
+      if (Array.isArray(raw.writers)) {
+        for (const w of raw.writers) {
+          const name = String(w || '').trim();
+          if (!name) continue;
+          const key = name.toLowerCase();
+          if (seenWriters.has(key)) continue;
+          seenWriters.add(key);
+          writers.push(name);
+          if (writers.length >= 20) break;
+        }
+      }
+
+      const crew = [];
+      const seenCrew = new Set();
+      if (Array.isArray(raw.crew)) {
+        for (const m of raw.crew) {
+          if (!m || !m.name) continue;
+          const name = String(m.name).trim();
+          const job = String(m.job || '').trim();
+          const department = String(m.department || 'Otros').trim() || 'Otros';
+          if (!name || !job) continue;
+          const key = `${name.toLowerCase()}|${job.toLowerCase()}|${department.toLowerCase()}`;
+          if (seenCrew.has(key)) continue;
+          seenCrew.add(key);
+          crew.push({ name, job, department });
+          if (crew.length >= 45) break;
+        }
+      }
+
+      return { cast, writers, crew };
+    }
+
+    function hasItemCredits(credits) {
+      if (!credits || typeof credits !== 'object') return false;
+      return Boolean(
+        (Array.isArray(credits.cast) && credits.cast.length > 0) ||
+        (Array.isArray(credits.writers) && credits.writers.length > 0) ||
+        (Array.isArray(credits.crew) && credits.crew.length > 0)
+      );
+    }
+
     function normalizeItemModel(item, fallbackIdx = 0) {
       const now = Date.now();
       const refugio = Boolean(item.isRefugio || item.safePlace);
@@ -1823,11 +1910,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const rawSaga = String(item.saga || '').trim();
       const parsedOrder = Number(item.sagaOrder);
       const sagaOrder = rawSaga && Number.isInteger(parsedOrder) && parsedOrder >= 1 ? parsedOrder : null;
+      const credits = normalizeCreditsModel(item.credits);
 
       return {
         ...item,
         saga: rawSaga,
         sagaOrder,
+        credits,
         addedAt,
         completedAt,
         updatedAt,
@@ -2638,6 +2727,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             if (det.sagaOrder) item.sagaOrder = det.sagaOrder;
             updated = true;
           }
+          if (det.credits && hasItemCredits(det.credits)) {
+            item.credits = normalizeCreditsModel(det.credits);
+            updated = true;
+          }
         }
         if (!item.coverUrl && best.url) {
           item.coverUrl = best.url;
@@ -2657,6 +2750,226 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         showToast('Error al conectar con la API');
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+
+    function getNameInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return '?';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function translateCreditDepartment(dept) {
+      const map = {
+        Directing: 'Dirección',
+        Camera: 'Fotografía',
+        Sound: 'Música y Sonido',
+        Editing: 'Montaje',
+        Production: 'Producción',
+        Art: 'Arte y Diseño',
+        'Costume & Make-Up': 'Vestuario y Maquillaje',
+        'Visual Effects': 'Efectos Visuales',
+        Writing: 'Guion',
+        Crew: 'Equipo técnico'
+      };
+      return map[dept] || dept || 'Otros';
+    }
+
+    function translateCreditJob(job) {
+      const dict = {
+        Director: 'Director',
+        Creator: 'Creador',
+        Showrunner: 'Showrunner',
+        'Director of Photography': 'Dirección de fotografía',
+        Cinematography: 'Fotografía',
+        'Original Music Composer': 'Música original',
+        Composer: 'Compositor',
+        Music: 'Música',
+        Editor: 'Montaje',
+        Producer: 'Producción',
+        'Executive Producer': 'Producción ejecutiva',
+        'Co-Executive Producer': 'Coproducción ejecutiva',
+        'Production Design': 'Diseño de producción',
+        'Art Direction': 'Dirección de arte',
+        'Set Decoration': 'Decoración',
+        'Costume Design': 'Diseño de vestuario',
+        'Sound Designer': 'Diseño de sonido',
+        'Supervising Sound Editor': 'Supervisión de sonido',
+        'Visual Effects Supervisor': 'Supervisión VFX',
+        Casting: 'Casting'
+      };
+      return String(job || '')
+        .split(' / ')
+        .map(part => dict[part.trim()] || part.trim())
+        .join(' / ');
+    }
+
+    function renderCastMemberHTML(member) {
+      const initials = getNameInitials(member.name);
+      const photoUrl = member.photo ? `https://image.tmdb.org/t/p/w185${member.photo}` : '';
+      return `
+        <div class="flex items-center gap-2.5 bg-obsidian/55 border border-white/5 rounded-xl p-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
+            ${photoUrl ? `
+              <img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(member.name)}" loading="lazy"
+                class="w-full h-full object-cover"
+                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+              <span class="hidden text-[11px] font-semibold text-ambermuted">${escapeHTML(initials)}</span>
+            ` : `
+              <span class="text-[11px] font-semibold text-ambermuted">${escapeHTML(initials)}</span>
+            `}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-medium text-cream truncate leading-snug">${escapeHTML(member.name)}</p>
+            ${member.character
+              ? `<p class="text-[11px] text-muted truncate leading-snug">${escapeHTML(member.character)}</p>`
+              : `<p class="text-[11px] text-muted/50 italic truncate leading-snug">Reparto</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildDetailCreditsSectionHTML(item) {
+      if (!item || (item.type !== 'Película' && item.type !== 'Serie')) return '';
+
+      const credits = normalizeCreditsModel(item.credits);
+      if (!hasItemCredits(credits)) {
+        return `
+          <div class="bg-charcoal/80 border border-dashed border-white/10 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-muted">
+              <i data-lucide="users" class="w-4 h-4 text-ambermuted/80 shrink-0"></i>
+              <span>Sin reparto ni equipo cargado todavía.</span>
+            </div>
+            <button type="button" onclick="fetchDetailInfoForItem('${item.id}')"
+              class="inline-flex items-center gap-1.5 text-ambermuted hover:underline font-medium">
+              <span>Pulsa ✨ para cargar reparto y equipo desde TMDB/OMDb</span>
+            </button>
+          </div>
+        `;
+      }
+
+      const cast = credits.cast || [];
+      const writers = credits.writers || [];
+      const crew = credits.crew || [];
+      const primaryCast = cast.slice(0, 6);
+      const extraCast = cast.slice(6);
+
+      // Agrupar equipo técnico por departamento en orden cinematográfico natural
+      const deptOrder = ['Directing', 'Camera', 'Sound', 'Editing', 'Production', 'Art', 'Costume & Make-Up', 'Visual Effects'];
+      const crewGroupsMap = new Map();
+      crew.forEach(m => {
+        const d = m.department || 'Otros';
+        if (!crewGroupsMap.has(d)) crewGroupsMap.set(d, []);
+        crewGroupsMap.get(d).push(m);
+      });
+      const orderedDepts = Array.from(crewGroupsMap.keys()).sort((a, b) => {
+        const ia = deptOrder.indexOf(a);
+        const ib = deptOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      return `
+        <!-- Reparto, Guionistas y Equipo técnico -->
+        <div class="bg-charcoal border border-white/10 rounded-2xl p-6 sm:p-7 space-y-6">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] uppercase tracking-[0.18em] text-ambermuted font-medium">Créditos</p>
+              <h3 class="font-serif text-xl sm:text-2xl text-cream mt-0.5">Reparto y equipo</h3>
+            </div>
+          </div>
+
+          ${cast.length > 0 ? `
+            <div class="space-y-3">
+              <h4 class="text-[11px] uppercase tracking-[0.18em] text-muted font-medium">Reparto principal</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                ${primaryCast.map(renderCastMemberHTML).join('')}
+              </div>
+
+              ${extraCast.length > 0 ? `
+                <div id="detail-cast-collapse" class="credits-collapse">
+                  <div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2.5">
+                      ${extraCast.map(renderCastMemberHTML).join('')}
+                    </div>
+                  </div>
+                </div>
+                <div class="pt-1">
+                  <button type="button" id="btn-toggle-detail-cast" onclick="toggleDetailCreditsPanel('cast', ${cast.length})" aria-expanded="false" aria-controls="detail-cast-collapse"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-obsidian/70 hover:bg-surface border border-white/10 text-muted hover:text-cream transition-colors">
+                    <span id="detail-cast-toggle-label">Ver reparto completo (${cast.length})</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ambermuted credits-chevron"></i>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${(writers.length > 0 || crew.length > 0) ? `
+            <div class="${cast.length > 0 ? 'pt-5 border-t border-white/5 ' : ''}space-y-4">
+              ${writers.length > 0 ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] uppercase tracking-[0.16em] text-muted font-medium shrink-0">Guion:</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${writers.map(w => `
+                      <span class="text-xs px-2.5 py-1 rounded-lg bg-obsidian/75 border border-white/10 text-cream/90">${escapeHTML(w)}</span>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${crew.length > 0 ? `
+                <div class="space-y-2.5">
+                  <button type="button" id="btn-toggle-detail-crew" onclick="toggleDetailCreditsPanel('crew', ${crew.length})" aria-expanded="false" aria-controls="detail-crew-collapse"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-obsidian/70 hover:bg-surface border border-white/10 text-muted hover:text-cream transition-colors">
+                    <span id="detail-crew-toggle-label">Ver equipo técnico (${crew.length})</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ambermuted credits-chevron"></i>
+                  </button>
+
+                  <div id="detail-crew-collapse" class="credits-collapse">
+                    <div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        ${orderedDepts.map(dept => {
+                          const members = crewGroupsMap.get(dept) || [];
+                          return `
+                            <div class="bg-obsidian/50 border border-white/5 rounded-xl p-3.5 space-y-2">
+                              <h5 class="text-[10px] uppercase tracking-[0.18em] text-ambermuted font-semibold">${escapeHTML(translateCreditDepartment(dept))}</h5>
+                              <ul class="space-y-1.5">
+                                ${members.map(m => `
+                                  <li class="flex items-baseline justify-between gap-2 text-xs">
+                                    <span class="text-cream/90 font-medium truncate">${escapeHTML(m.name)}</span>
+                                    <span class="text-[11px] text-muted text-right shrink-0">${escapeHTML(translateCreditJob(m.job))}</span>
+                                  </li>
+                                `).join('')}
+                              </ul>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function toggleDetailCreditsPanel(which, totalCount) {
+      const panel = document.getElementById(`detail-${which}-collapse`);
+      const btn = document.getElementById(`btn-toggle-detail-${which}`);
+      const label = document.getElementById(`detail-${which}-toggle-label`);
+      if (!panel || !btn) return;
+      const nextOpen = !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', nextOpen);
+      btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      if (label) {
+        if (which === 'cast') {
+          label.textContent = nextOpen ? 'Mostrar menos' : `Ver reparto completo (${totalCount})`;
+        } else {
+          label.textContent = nextOpen ? 'Ocultar equipo técnico' : `Ver equipo técnico (${totalCount})`;
+        }
       }
     }
 
@@ -2854,6 +3167,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             </div>
           </div>
         </div>
+
+        ${buildDetailCreditsSectionHTML(item)}
 
         <!-- Diario de Valoraciones y Comentarios Finales (Letterboxd style) -->
         <div class="bg-charcoal border border-white/10 rounded-2xl p-6 sm:p-7 space-y-5">
@@ -4234,6 +4549,135 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       return [year, runtime, rating, genre].filter(Boolean).join(' · ');
     }
 
+    function extractTmdbCredits(rawCredits, options = {}) {
+      const castSource = Array.isArray(rawCredits && rawCredits.cast) ? rawCredits.cast : [];
+      const crewSource = Array.isArray(rawCredits && rawCredits.crew) ? rawCredits.crew : [];
+      const createdBy = Array.isArray(options.createdBy) ? options.createdBy : [];
+      const isSeries = Boolean(options.isSeries);
+
+      // 1. Reparto (máx 35 ordenados por importancia / order)
+      const sortedCast = [...castSource].sort((a, b) => {
+        const oa = Number.isFinite(Number(a && a.order)) ? Number(a.order) : 9999;
+        const ob = Number.isFinite(Number(b && b.order)) ? Number(b.order) : 9999;
+        return oa - ob;
+      });
+      const cast = [];
+      const seenCast = new Set();
+      for (const c of sortedCast) {
+        const name = String(c && c.name || '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seenCast.has(key)) continue;
+        seenCast.add(key);
+        const charFromRoles = Array.isArray(c.roles) && c.roles[0] ? c.roles[0].character : '';
+        const character = String(c.character || charFromRoles || '').trim();
+        const photo = String(c.profile_path || '').trim();
+        const entry = { name, character };
+        if (photo) entry.photo = photo;
+        cast.push(entry);
+        if (cast.length >= 35) break;
+      }
+
+      // 2. Guionistas (sin duplicados)
+      const writerJobRe = /^(screenplay|writer|story|teleplay|novel|series composition|co-writer)$/i;
+      const writers = [];
+      const seenWriters = new Set();
+      crewSource.forEach(m => {
+        const name = String(m && m.name || '').trim();
+        const job = String(m && m.job || '').trim();
+        const dept = String(m && m.department || '').trim();
+        if (!name) return;
+        if (dept === 'Writing' || writerJobRe.test(job)) {
+          const key = name.toLowerCase();
+          if (!seenWriters.has(key)) {
+            seenWriters.add(key);
+            writers.push(name);
+          }
+        }
+      });
+      if (isSeries && writers.length === 0 && createdBy.length > 0) {
+        createdBy.forEach(c => {
+          const name = String(c && c.name || '').trim();
+          if (!name) return;
+          const key = name.toLowerCase();
+          if (!seenWriters.has(key)) {
+            seenWriters.add(key);
+            writers.push(name);
+          }
+        });
+      }
+
+      // 3. Equipo técnico relevante (priorizado por departamento/cargo, agrupando roles de la misma persona en el mismo depto, máx 45)
+      const jobPriority = (dept, job) => {
+        const j = job.toLowerCase();
+        const d = dept.toLowerCase();
+        if (j === 'director' || j === 'creator' || j === 'creador' || j === 'showrunner') return 1;
+        if (j === 'director of photography' || j === 'cinematography') return 2;
+        if (j === 'original music composer' || j === 'music' || j === 'composer') return 3;
+        if (j === 'editor') return 4;
+        if (j === 'producer' || j === 'executive producer') return 5;
+        if (j === 'production design' || j === 'art direction') return 6;
+        if (j === 'costume design') return 7;
+        if (j === 'sound designer' || j === 'supervising sound editor' || j === 'sound re-recording mixer') return 8;
+        if (j === 'visual effects supervisor') return 9;
+        if (j === 'casting') return 10;
+        if (d === 'directing') return 12;
+        if (d === 'camera') return 13;
+        if (d === 'sound') return 14;
+        if (d === 'editing') return 15;
+        if (d === 'production') return 16;
+        if (d === 'art') return 17;
+        if (d === 'costume & make-up') return 18;
+        if (d === 'visual effects') return 19;
+        return 30;
+      };
+
+      const rawCrew = [];
+      if (isSeries && createdBy.length > 0) {
+        createdBy.forEach(c => {
+          const name = String(c && c.name || '').trim();
+          if (name) rawCrew.push({ name, job: 'Creator', department: 'Directing' });
+        });
+      }
+      crewSource.forEach(m => {
+        const name = String(m && m.name || '').trim();
+        const job = String(m && m.job || '').trim();
+        const department = String(m && m.department || 'Otros').trim() || 'Otros';
+        if (!name || !job) return;
+        // Evitar duplicar puestos puros de guion que ya están destacados en Guionistas
+        if (department === 'Writing' || writerJobRe.test(job)) return;
+        rawCrew.push({ name, job, department });
+      });
+
+      rawCrew.sort((a, b) => jobPriority(a.department, a.job) - jobPriority(b.department, b.job));
+
+      // Agrupar roles repetidos de la misma persona dentro del mismo departamento
+      const groupedMap = new Map();
+      const groupedOrder = [];
+      for (const m of rawCrew) {
+        const personDeptKey = `${m.name.toLowerCase()}|${m.department.toLowerCase()}`;
+        if (!groupedMap.has(personDeptKey)) {
+          if (groupedOrder.length >= 45) continue;
+          const rec = { name: m.name, jobs: [m.job], department: m.department };
+          groupedMap.set(personDeptKey, rec);
+          groupedOrder.push(rec);
+        } else {
+          const rec = groupedMap.get(personDeptKey);
+          if (!rec.jobs.some(existing => existing.toLowerCase() === m.job.toLowerCase()) && rec.jobs.length < 3) {
+            rec.jobs.push(m.job);
+          }
+        }
+      }
+
+      const crew = groupedOrder.map(r => ({
+        name: r.name,
+        job: r.jobs.join(' / '),
+        department: r.department
+      }));
+
+      return normalizeCreditsModel({ cast, writers, crew });
+    }
+
     async function fetchOmdbDetailsById(imdbId) {
       const omdbKey = (state.apiConfig.omdbKey || '').trim();
       if (!omdbKey || !imdbId) return null;
@@ -4241,15 +4685,31 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (!res.ok) return null;
       const d = await res.json();
       if (d.Response === 'False') return null;
-      const director = cleanOmdbVal(d.Director) || (String(d.Type || '').toLowerCase() === 'series' ? cleanOmdbVal(d.Writer) : '');
+      const isSeries = String(d.Type || '').toLowerCase() === 'series';
+      const director = cleanOmdbVal(d.Director) || (isSeries ? cleanOmdbVal(d.Writer) : '');
       const plot = cleanOmdbVal(d.Plot);
       const genre = cleanOmdbVal(d.Genre);
+
+      const rawActors = cleanOmdbVal(d.Actors);
+      const rawWriters = cleanOmdbVal(d.Writer);
+      const rawDirectors = cleanOmdbVal(d.Director);
+      const omdbCast = rawActors
+        ? rawActors.split(',').map(n => n.trim()).filter(Boolean).map(name => ({ name, character: '' }))
+        : [];
+      const omdbWriters = rawWriters
+        ? rawWriters.split(',').map(n => n.replace(/\s*\([^)]*\)\s*/g, ' ').trim()).filter(Boolean)
+        : [];
+      const omdbCrew = rawDirectors
+        ? rawDirectors.split(',').map(n => n.trim()).filter(Boolean).map(name => ({ name, job: 'Director', department: 'Directing' }))
+        : [];
+
       return {
         title: cleanOmdbVal(d.Title),
         author: director,
         meta: buildOmdbMeta(d),
         synopsis: truncateText(plot, 320),
-        genres: genre ? genre.split(',').map(g => g.trim().toLowerCase()).filter(Boolean) : []
+        genres: genre ? genre.split(',').map(g => g.trim().toLowerCase()).filter(Boolean) : [],
+        credits: normalizeCreditsModel({ cast: omdbCast, writers: omdbWriters, crew: omdbCrew })
       };
     }
 
@@ -4266,10 +4726,27 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           .map(c => c.name)
           .slice(0, 2);
       }
+
+      // Si credits.cast viene vacío en series, intentar respaldo con aggregate_credits
+      let rawCredits = d.credits || { cast: [], crew: [] };
+      if (!Array.isArray(rawCredits.cast) || rawCredits.cast.length === 0) {
+        try {
+          const agg = await tmdbFetchJson(`/tv/${tmdbId}/aggregate_credits?language=${encodeURIComponent(useLang)}`, tmdbKey);
+          if (agg && Array.isArray(agg.cast) && agg.cast.length > 0) {
+            rawCredits = {
+              cast: agg.cast,
+              crew: Array.isArray(rawCredits.crew) && rawCredits.crew.length ? rawCredits.crew : (agg.crew || [])
+            };
+          }
+        } catch (e) {}
+      }
+
       const year = d.first_air_date ? String(d.first_air_date).slice(0, 4) : '';
       const seasons = Number(d.number_of_seasons) > 0 ? `${d.number_of_seasons} temp.` : '';
       const rating = d.vote_average ? `★ ${Number(d.vote_average).toFixed(1)} TMDB` : '';
       const genres = Array.isArray(d.genres) ? d.genres.map(g => g.name).filter(Boolean) : [];
+      const credits = extractTmdbCredits(rawCredits, { isSeries: true, createdBy: d.created_by || [] });
+
       return {
         title: d.name || d.original_name || '',
         author: creators.join(', '),
@@ -4277,7 +4754,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         synopsis: truncateText(d.overview || '', 320),
         genres: genres.map(g => g.toLowerCase()),
         saga: '',
-        sagaOrder: null
+        sagaOrder: null,
+        credits
       };
     }
 
@@ -4294,6 +4772,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const runtime = d.runtime ? `${d.runtime} min` : '';
       const rating = d.vote_average ? `★ ${Number(d.vote_average).toFixed(1)} TMDB` : '';
       const genres = Array.isArray(d.genres) ? d.genres.map(g => g.name).filter(Boolean) : [];
+      const credits = extractTmdbCredits(d.credits, { isSeries: false });
 
       let saga = '';
       let sagaOrder = null;
@@ -4322,7 +4801,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         synopsis: truncateText(d.overview || '', 320),
         genres: genres.map(g => g.toLowerCase()),
         saga,
-        sagaOrder
+        sagaOrder,
+        credits
       };
     }
 
@@ -4812,12 +5292,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         genres: Array.isArray(sug.genres) ? sug.genres : [],
         saga: sug.saga || '',
         sagaOrder: sug.sagaOrder || null,
-        sector: ''
+        sector: '',
+        credits: sug.credits ? normalizeCreditsModel(sug.credits) : null
       };
 
       const itemType = sug.isBook ? 'Libro' : (sug.isSeries ? 'Serie' : 'Película');
 
-      if (sug.imdbId && !details.author) {
+      if (sug.imdbId && (!details.author || !hasItemCredits(details.credits))) {
         try {
           const omdbDet = await fetchOmdbDetailsById(sug.imdbId);
           if (omdbDet) {
@@ -4827,11 +5308,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               author: omdbDet.author || details.author,
               meta: omdbDet.meta || details.meta,
               synopsis: omdbDet.synopsis || details.synopsis,
-              genres: omdbDet.genres.length ? omdbDet.genres : details.genres
+              genres: omdbDet.genres.length ? omdbDet.genres : details.genres,
+              credits: hasItemCredits(omdbDet.credits) ? omdbDet.credits : details.credits
             };
           }
         } catch (e) {}
-      } else if (sug.tmdbId && (!details.author || (!sug.isSeries && !details.saga))) {
+      } else if (sug.tmdbId && (!details.author || !hasItemCredits(details.credits) || (!sug.isSeries && !details.saga))) {
         try {
           const tmdbDet = sug.isSeries
             ? await fetchTmdbSeriesDetailsById(sug.tmdbId, sug.lang || state.apiConfig.movieLang)
@@ -4845,7 +5327,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               synopsis: tmdbDet.synopsis || details.synopsis,
               genres: tmdbDet.genres.length ? tmdbDet.genres : details.genres,
               saga: tmdbDet.saga || details.saga,
-              sagaOrder: tmdbDet.sagaOrder || details.sagaOrder
+              sagaOrder: tmdbDet.sagaOrder || details.sagaOrder,
+              credits: hasItemCredits(tmdbDet.credits) ? tmdbDet.credits : details.credits
             };
           }
         } catch (e) {}
@@ -4950,6 +5433,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (details.synopsis) {
         synopsisInput.value = details.synopsis;
         filled.push('sinopsis');
+      }
+      if (details.credits && hasItemCredits(details.credits)) {
+        modalDraftCredits = normalizeCreditsModel(details.credits);
+        filled.push('reparto');
       }
       if (modalSelectedTags.length === 0 && details.genres && details.genres.length) {
         details.genres.slice(0, 4).forEach(g => addTagToModal(g, false));
@@ -5508,12 +5995,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           const best = dedupeCovers(results, 1)[0];
           if (best && best.url) {
             item.coverUrl = best.url;
-            if (!item.meta || !item.synopsis || !item.author) {
+            if (!item.meta || !item.synopsis || !item.author || ((item.type === 'Película' || item.type === 'Serie') && !hasItemCredits(item.credits))) {
               const det = await resolveSuggestionDetails(best);
               if (det) {
                 if (!item.author && det.author) item.author = det.author;
                 if (!item.meta && det.meta) item.meta = det.meta;
                 if (!item.synopsis && det.synopsis) item.synopsis = det.synopsis;
+                if (!hasItemCredits(item.credits) && det.credits && hasItemCredits(det.credits)) {
+                  item.credits = normalizeCreditsModel(det.credits);
+                }
               }
             }
             item.updatedAt = Date.now();
@@ -5699,9 +6189,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       dl.innerHTML = sagas.map(s => `<option value="${escapeAttr(s)}"></option>`).join('');
     }
 
+    let modalDraftCredits = null;
+
     function openItemModal(id = null) {
       closeMobileDimPicker();
       const existingItem = id ? state.items.find(i => i.id === id) : null;
+      modalDraftCredits = existingItem && hasItemCredits(existingItem.credits)
+        ? JSON.parse(JSON.stringify(normalizeCreditsModel(existingItem.credits)))
+        : null;
       const activeType = getActiveType();
       const targetType = existingItem ? existingItem.type : activeType;
       populateSectorSelects(targetType);
@@ -5806,6 +6301,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         status: newStatus,
         saga: sagaName,
         sagaOrder: sagaOrderVal,
+        credits: modalDraftCredits || (existingItem ? existingItem.credits : null),
         isRefugio: isRefugioVal,
         safePlace: isRefugioVal,
         isRevisit: newStatus === 'Completado' ? false : Boolean(existingItem && existingItem.isRevisit),
@@ -7481,7 +7977,36 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
         // 2. Atajos rápidos solo si no hay modales abiertos ni el foco está en un campo editable
         if (hasAnyModalOpen() || isEditableElement(e.target)) return;
+
+        // 2a. Ctrl + Flecha izquierda/derecha: cambiar de dimensión cíclicamente
+        if (e.ctrlKey && !e.altKey && !e.shiftKey) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const curIdx = DIMENSIONS_ORDER.indexOf(normalizeDimensionKey(state.dimension));
+            const len = DIMENSIONS_ORDER.length;
+            const nextIdx = e.key === 'ArrowRight'
+              ? (curIdx + 1) % len
+              : (curIdx - 1 + len) % len;
+            setDimension(DIMENSIONS_ORDER[nextIdx]);
+            return;
+          }
+        }
+
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        // 2b. Flecha izquierda/derecha sin modificadores: moverse entre Inicio y Biblioteca
+        if (!e.shiftKey) {
+          if (e.key === 'ArrowRight' && state.currentView === 'home') {
+            e.preventDefault();
+            switchView('library');
+            return;
+          }
+          if (e.key === 'ArrowLeft' && state.currentView === 'library') {
+            e.preventDefault();
+            switchView('home');
+            return;
+          }
+        }
 
         if (e.key === '/') {
           e.preventDefault();
