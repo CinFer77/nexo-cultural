@@ -461,12 +461,12 @@
       pointer-events: auto;
     }
     .mobile-dim-option {
-      transition: background-color 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
     }
     .mobile-dim-option.is-highlighted {
-      background-color: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.18);
-      transform: scale(1.03);
+      transform: scale(1.1);
+      filter: brightness(1.22);
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.16);
     }
 
     /* Switcher de Dimensión (3 opciones: Literatura · Cine · Series) */
@@ -788,7 +788,7 @@
     class="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 rounded-full bg-obsidian/55 backdrop-blur-2xl border border-white/15 shadow-[0_10px_35px_rgba(0,0,0,0.55)] px-2 py-1.5 transition-all duration-300">
     <!-- Menú flotante cristalino de selección rápida de dimensiones (pulsación larga ≥ 350ms) -->
     <div id="mobile-dim-picker" role="menu" aria-label="Elegir dimensión"
-      class="hidden absolute bottom-full right-0 mb-2.5 z-50 min-w-[164px] bg-obsidian/80 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.65)] p-1.5 flex flex-col gap-1">
+      class="hidden absolute bottom-full right-0 mb-2.5 z-50 rounded-full bg-obsidian/80 backdrop-blur-2xl border border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] flex flex-row items-center gap-1.5">
       <!-- Renderizado dinámicamente con las otras 2 dimensiones -->
     </div>
 
@@ -7624,14 +7624,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       picker.innerHTML = otherDims.map(dim => {
         const meta = MOBILE_DIM_META[dim];
         return `
-          <button type="button" role="menuitem" data-dim="${dim}" onclick="selectMobileDimFromPicker('${dim}', this)"
-            class="mobile-dim-option w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/10 text-left select-none">
-            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"
-              style="background:${meta.bg}; border:1px solid ${meta.border}; color:${meta.color};">
-              <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
-            </span>
-            <span class="text-xs font-semibold text-cream flex-1 pointer-events-none">${dim}</span>
-            <span class="w-2 h-2 rounded-full shrink-0 pointer-events-none" style="background:${meta.color};"></span>
+          <button type="button" role="menuitem" data-dim="${dim}" title="${dim}" aria-label="Cambiar a ${dim}" onclick="selectMobileDimFromPicker('${dim}', this)"
+            style="background:${meta.bg}; border-color:${meta.border}; color:${meta.color};"
+            class="mobile-dim-option select-none flex items-center justify-center rounded-full px-3.5 py-2 border active:scale-95">
+            <i data-lucide="${meta.icon}" class="w-5 h-5 pointer-events-none"></i>
           </button>
         `;
       }).join('');
