@@ -441,6 +441,34 @@
       transform: rotate(180deg);
     }
 
+    /* Selector rápido flotante de dimensiones en la isla móvil */
+    #nav-mobile-dim {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: none;
+    }
+    #mobile-dim-picker {
+      transform-origin: bottom right;
+      opacity: 0;
+      transform: translate3d(0, 8px, 0) scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #mobile-dim-picker.is-open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+    }
+    .mobile-dim-option {
+      transition: background-color 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+    }
+    .mobile-dim-option.is-highlighted {
+      background-color: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.18);
+      transform: scale(1.03);
+    }
+
     /* Switcher de Dimensión (3 opciones: Literatura · Cine · Series) */
     .dim-pill-indicator {
       position: absolute;
@@ -758,6 +786,12 @@
   <nav id="mobile-bottom-nav" aria-label="Navegación móvil"
     style="margin-bottom: env(safe-area-inset-bottom);"
     class="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 rounded-full bg-obsidian/55 backdrop-blur-2xl border border-white/15 shadow-[0_10px_35px_rgba(0,0,0,0.55)] px-2 py-1.5 transition-all duration-300">
+    <!-- Menú flotante cristalino de selección rápida de dimensiones (pulsación larga ≥ 350ms) -->
+    <div id="mobile-dim-picker" role="menu" aria-label="Elegir dimensión"
+      class="hidden absolute bottom-full right-0 mb-2.5 z-50 min-w-[164px] bg-obsidian/80 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.65)] p-1.5 flex flex-col gap-1">
+      <!-- Renderizado dinámicamente con las otras 2 dimensiones -->
+    </div>
+
     <div class="flex items-center gap-1.5">
       <button type="button" onclick="switchView('home')" id="nav-mobile-home" aria-label="Inicio" title="Inicio"
         class="nav-mobile-btn flex items-center justify-center rounded-full px-4 py-2 bg-white/15 text-cream transition-all duration-200 active:scale-95">
@@ -774,9 +808,9 @@
         <i data-lucide="plus-circle" class="w-5 h-5"></i>
       </button>
 
-      <button type="button" onclick="toggleDimension(this)" id="nav-mobile-dim" aria-label="Cambiar dimensión" title="Cambiar dimensión"
-        class="flex items-center justify-center rounded-full px-3.5 py-2 bg-ambermuted/15 border border-ambermuted/40 text-ambermuted transition-all duration-200 active:scale-95">
-        <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5"></i>
+      <button type="button" onclick="onMobileDimButtonClick(this)" id="nav-mobile-dim" aria-label="Cambiar dimensión" title="Cambiar dimensión (mantén pulsado para elegir)"
+        class="select-none flex items-center justify-center rounded-full px-3.5 py-2 bg-ambermuted/15 border border-ambermuted/40 text-ambermuted transition-all duration-200 active:scale-95">
+        <i id="nav-mobile-dim-icon" data-lucide="book-open" class="w-5 h-5 pointer-events-none"></i>
       </button>
     </div>
   </nav>
@@ -2460,6 +2494,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function switchView(view, presetStatus = null, options = {}) {
+      closeMobileDimPicker();
       if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
         view = 'library';
       }
@@ -5671,6 +5706,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function openItemModal(id = null) {
+      closeMobileDimPicker();
       const existingItem = id ? state.items.find(i => i.id === id) : null;
       const activeType = getActiveType();
       const targetType = existingItem ? existingItem.type : activeType;
@@ -5913,6 +5949,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function openReviewModal(id, mode = 'rate', reviewId = null) {
+      closeMobileDimPicker();
       const item = state.items.find(i => i.id === id);
       if (!item) return;
       const reviews = getItemReviews(item);
@@ -6338,6 +6375,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function openSettingsModal(focusSection = null) {
+      closeMobileDimPicker();
       settingsSectorDim = normalizeDimensionKey(state.dimension);
       renderApiConfigFields();
       renderSupabaseConfigFields();
@@ -6992,6 +7030,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function isInsideHorizontalScroll(el) {
       let cur = el;
       while (cur && cur !== document.body && cur.nodeType === 1) {
+        if (cur.id === 'mobile-bottom-nav' || cur.id === 'mobile-dim-picker') return true;
         if (cur.scrollWidth > cur.clientWidth + 6) {
           const style = window.getComputedStyle(cur);
           if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
@@ -7423,6 +7462,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       document.addEventListener('keydown', (e) => {
         // 1. Escape cierra el modal superior abierto por orden de prioridad
         if (e.key === 'Escape') {
+          if (mobileDimPickerOpen) {
+            e.preventDefault();
+            closeMobileDimPicker();
+            return;
+          }
           if (isModalOpen('review-modal')) {
             e.preventDefault();
             closeReviewModal();
@@ -7556,6 +7600,190 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     /* =====================================================================
+       SELECTOR RÁPIDO DE DIMENSIONES EN ISLA MÓVIL (PULSACIÓN LARGA ≥ 350ms)
+       ===================================================================== */
+    const MOBILE_DIM_META = {
+      Literatura: { icon: 'book-open', color: '#D8A24A', bg: 'rgba(216, 162, 74, 0.16)', border: 'rgba(216, 162, 74, 0.42)' },
+      Cine: { icon: 'clapperboard', color: '#FF528E', bg: 'rgba(255, 82, 142, 0.16)', border: 'rgba(255, 82, 142, 0.44)' },
+      Series: { icon: 'tv', color: '#34D399', bg: 'rgba(52, 211, 153, 0.16)', border: 'rgba(52, 211, 153, 0.42)' }
+    };
+
+    let mobileDimPickerOpen = false;
+    let mobileDimPickerHideTimer = null;
+    let suppressNextMobileDimClick = false;
+    let suppressClickResetTimer = null;
+
+    function openMobileDimPicker() {
+      const picker = document.getElementById('mobile-dim-picker');
+      if (!picker) return;
+      clearTimeout(mobileDimPickerHideTimer);
+
+      const currentDim = normalizeDimensionKey(state.dimension);
+      const otherDims = DIMENSIONS_ORDER.filter(d => d !== currentDim);
+
+      picker.innerHTML = otherDims.map(dim => {
+        const meta = MOBILE_DIM_META[dim];
+        return `
+          <button type="button" role="menuitem" data-dim="${dim}" onclick="selectMobileDimFromPicker('${dim}', this)"
+            class="mobile-dim-option w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/10 text-left select-none">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"
+              style="background:${meta.bg}; border:1px solid ${meta.border}; color:${meta.color};">
+              <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-xs font-semibold text-cream flex-1 pointer-events-none">${dim}</span>
+            <span class="w-2 h-2 rounded-full shrink-0 pointer-events-none" style="background:${meta.color};"></span>
+          </button>
+        `;
+      }).join('');
+
+      picker.classList.remove('hidden');
+      lucide.createIcons();
+      requestAnimationFrame(() => {
+        picker.classList.add('is-open');
+      });
+      mobileDimPickerOpen = true;
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate(15); } catch (e) {}
+      }
+    }
+
+    function closeMobileDimPicker() {
+      const picker = document.getElementById('mobile-dim-picker');
+      mobileDimPickerOpen = false;
+      if (!picker) return;
+      clearTimeout(mobileDimPickerHideTimer);
+      picker.classList.remove('is-open');
+      picker.querySelectorAll('.mobile-dim-option.is-highlighted').forEach(el => el.classList.remove('is-highlighted'));
+      mobileDimPickerHideTimer = setTimeout(() => {
+        if (!mobileDimPickerOpen) picker.classList.add('hidden');
+      }, 210);
+    }
+
+    function selectMobileDimFromPicker(dim, triggerEl = null) {
+      closeMobileDimPicker();
+      setDimension(dim, false, triggerEl || document.getElementById('nav-mobile-dim'));
+    }
+
+    function onMobileDimButtonClick(btn) {
+      if (suppressNextMobileDimClick) {
+        suppressNextMobileDimClick = false;
+        clearTimeout(suppressClickResetTimer);
+        return;
+      }
+      if (mobileDimPickerOpen) {
+        closeMobileDimPicker();
+        return;
+      }
+      toggleDimension(btn);
+    }
+
+    function initMobileDimPicker() {
+      const btn = document.getElementById('nav-mobile-dim');
+      const picker = document.getElementById('mobile-dim-picker');
+      if (!btn || !picker) return;
+
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+      });
+
+      let pressTimer = null;
+      let activePointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let longPressTriggered = false;
+      let hoveredDim = null;
+
+      const clearHighlights = () => {
+        picker.querySelectorAll('.mobile-dim-option.is-highlighted').forEach(el => el.classList.remove('is-highlighted'));
+      };
+
+      const markSuppressClick = () => {
+        suppressNextMobileDimClick = true;
+        clearTimeout(suppressClickResetTimer);
+        suppressClickResetTimer = setTimeout(() => {
+          suppressNextMobileDimClick = false;
+        }, 550);
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        clearTimeout(pressTimer);
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        longPressTriggered = false;
+        hoveredDim = null;
+
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          if (activePointerId === null) return;
+          longPressTriggered = true;
+          markSuppressClick();
+          openMobileDimPicker();
+        }, 350);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+
+        if (!longPressTriggered) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          return;
+        }
+
+        // Menú abierto mientras se mantiene pulsado: detectar opción bajo el dedo
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const optBtn = under && under.closest ? under.closest('.mobile-dim-option') : null;
+        clearHighlights();
+        if (optBtn && picker.contains(optBtn)) {
+          optBtn.classList.add('is-highlighted');
+          hoveredDim = optBtn.dataset.dim || null;
+        } else {
+          hoveredDim = null;
+        }
+      }, { passive: true });
+
+      const finishPress = (e, cancelled = false) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        activePointerId = null;
+
+        if (longPressTriggered) {
+          markSuppressClick();
+          const chosenDim = !cancelled ? hoveredDim : null;
+          hoveredDim = null;
+          longPressTriggered = false;
+          clearHighlights();
+
+          if (chosenDim) {
+            const optBtn = picker.querySelector(`.mobile-dim-option[data-dim="${chosenDim}"]`);
+            closeMobileDimPicker();
+            setDimension(chosenDim, false, optBtn || btn);
+          }
+          // Si no se soltó sobre ninguna opción, el menú queda abierto para elegir con toque normal
+          return;
+        }
+
+        hoveredDim = null;
+      };
+
+      window.addEventListener('pointerup', (e) => finishPress(e, false), { passive: true });
+      window.addEventListener('pointercancel', (e) => finishPress(e, true), { passive: true });
+
+      // Cerrar el menú si se toca fuera
+      document.addEventListener('pointerdown', (e) => {
+        if (!mobileDimPickerOpen) return;
+        if (e.target.closest('#mobile-dim-picker') || e.target.closest('#nav-mobile-dim')) return;
+        closeMobileDimPicker();
+      });
+    }
+
+    /* =====================================================================
        INICIALIZACIÓN
        ===================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
@@ -7566,6 +7794,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       setPagerPosition(state.currentView, false);
       initGlobalInteractions();
       initTouchGestures();
+      initMobileDimPicker();
       updateSupabaseStatusUI();
       lucide.createIcons();
 
