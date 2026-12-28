@@ -1073,6 +1073,9 @@
             <label class="block text-xs text-muted mb-1.5">Título *</label>
             <input type="text" id="item-title" required oninput="onItemMetaChange()" placeholder="Ej. La Odisea"
               class="w-full bg-obsidian border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-cream focus:outline-none focus:border-ambermuted">
+            <div id="item-duplicate-warning" class="hidden mt-2 px-3 py-2 rounded-xl bg-ambermuted/10 border border-ambermuted/40 text-xs text-ambermuted flex items-center justify-between gap-2">
+              <!-- Renderizado dinámicamente por updateModalDuplicateWarning() -->
+            </div>
           </div>
 
           <div>
@@ -2868,7 +2871,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const initials = getNameInitials(member.name);
       const photoUrl = member.photo ? `https://image.tmdb.org/t/p/w185${member.photo}` : '';
       return `
-        <div class="flex items-center gap-2.5 bg-obsidian/55 border border-white/5 rounded-xl p-2.5 min-w-0">
+        <button type="button" data-person="${escapeAttr(member.name)}" onclick="openPersonView(this.dataset.person, 'cast')" title="Ver filmografía de ${escapeAttr(member.name)}"
+          class="group w-full text-left flex items-center gap-2.5 bg-obsidian/55 border border-white/5 hover:border-ambermuted/50 hover:bg-surface/60 rounded-xl p-2.5 min-w-0 cursor-pointer transition-colors">
           <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden bg-surface border border-white/10 flex items-center justify-center">
             ${photoUrl ? `
               <img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(member.name)}" loading="lazy" decoding="async"
@@ -2880,13 +2884,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             `}
           </div>
           <div class="min-w-0 flex-1">
-            <button type="button" data-person="${escapeAttr(member.name)}" onclick="openPersonView(this.dataset.person, 'actor')" title="Ver filmografía de ${escapeAttr(member.name)}"
-              class="block max-w-full text-left text-xs font-medium text-cream hover:text-ambermuted cursor-pointer transition-colors truncate leading-snug">${escapeHTML(member.name)}</button>
+            <p class="text-xs font-medium text-cream group-hover:text-ambermuted transition-colors truncate leading-snug">${escapeHTML(member.name)}</p>
             ${member.character
               ? `<p class="text-[11px] text-muted truncate leading-snug">${escapeHTML(member.character)}</p>`
               : `<p class="text-[11px] text-muted/50 italic truncate leading-snug">Reparto</p>`}
           </div>
-        </div>
+        </button>
       `;
     }
 
@@ -3742,7 +3745,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const token = ++personViewState.requestToken;
       const isBookAuthor = initialRole === 'author';
       const hasTmdb = Boolean((state.apiConfig.tmdbKey || '').trim());
-      const normalizedRole = ['all', 'actor', 'director', 'writer', 'crew'].includes(initialRole) ? initialRole : 'all';
+      const mappedRole = initialRole === 'cast' ? 'actor' : initialRole;
+      const normalizedRole = ['all', 'actor', 'director', 'writer', 'crew'].includes(mappedRole) ? mappedRole : 'all';
 
       personViewState.name = cleanName;
       personViewState.role = normalizedRole;
@@ -5326,12 +5330,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       populateSectorSelects(type);
       updateCoverModalUI();
       updateCoverPreview(document.getElementById('item-cover-url').value);
+      updateModalDuplicateWarning();
     }
 
     function onItemMetaChange() {
       if (!document.getElementById('item-cover-url').value.trim()) {
         updateCoverPreview('');
       }
+      updateModalDuplicateWarning();
     }
 
     function updateCoverPreview(url) {
@@ -6230,6 +6236,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
       if (sug.imdbId) modalDraftImdbId = String(sug.imdbId).trim();
       if (sug.tmdbId) modalDraftTmdbId = String(sug.tmdbId).trim();
+      updateModalDuplicateWarning();
 
       const autoFillChecked = document.getElementById('cover-autofill-meta')?.checked;
       if (!autoFillChecked) {
@@ -6310,6 +6317,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         renderModalTagsUI();
         filled.push('etiquetas');
       }
+
+      updateModalDuplicateWarning();
 
       if (filled.length > 0) {
         const msg = `Rellenado automáticamente: ${filled.join(', ')}`;
@@ -7100,6 +7109,75 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     let modalDraftImdbId = '';
     let modalDraftTmdbId = '';
 
+    function findDuplicateItem(candidate, excludeId = null) {
+      if (!candidate) return null;
+      const candType = String(candidate.type || '').trim();
+      const candTmdb = candidate.tmdbId ? String(candidate.tmdbId).trim() : '';
+      const candImdb = candidate.imdbId ? String(candidate.imdbId).trim().toLowerCase() : '';
+      const candTitle = normalizeText(candidate.title);
+
+      if (!candType || (!candTmdb && !candImdb && !candTitle)) return null;
+
+      for (const item of state.items) {
+        if (!item || (excludeId && item.id === excludeId)) continue;
+        if (item.type !== candType) continue;
+
+        const itemTmdb = item.tmdbId ? String(item.tmdbId).trim() : '';
+        const itemImdb = item.imdbId ? String(item.imdbId).trim().toLowerCase() : '';
+
+        // 1. Coincidencia exacta por TMDB ID
+        if (candTmdb && itemTmdb && candTmdb === itemTmdb) return item;
+        // 2. Coincidencia exacta por IMDb ID
+        if (candImdb && itemImdb && candImdb === itemImdb) return item;
+
+        // 3. Mismo título normalizado en el mismo tipo (permitir si ambos tienen IDs explícitos diferentes)
+        if (candTitle && normalizeText(item.title) === candTitle) {
+          if (candTmdb && itemTmdb && candTmdb !== itemTmdb) continue;
+          if (candImdb && itemImdb && candImdb !== itemImdb) continue;
+          return item;
+        }
+      }
+      return null;
+    }
+
+    function openDuplicateFromModal(dupId) {
+      if (!dupId) return;
+      closeItemModal();
+      openItemDetail(dupId);
+    }
+
+    function updateModalDuplicateWarning() {
+      const box = document.getElementById('item-duplicate-warning');
+      if (!box) return;
+      const id = (document.getElementById('item-id')?.value || '').trim() || null;
+      const title = (document.getElementById('item-title')?.value || '').trim();
+      const type = (document.getElementById('item-type')?.value || '').trim();
+      const meta = (document.getElementById('item-meta')?.value || '').trim();
+
+      const dup = findDuplicateItem({
+        title,
+        type,
+        meta,
+        tmdbId: modalDraftTmdbId,
+        imdbId: modalDraftImdbId
+      }, id);
+
+      if (dup) {
+        const statusLabel = getStatusLabel(dup.status, dup.type);
+        box.innerHTML = `
+          <span class="truncate">Ya tienes <strong>"${escapeHTML(dup.title)}"</strong> en tu biblioteca (${escapeHTML(statusLabel)}).</span>
+          <button type="button" onclick="openDuplicateFromModal('${dup.id}')"
+            class="shrink-0 px-2.5 py-1 rounded-full bg-ambermuted text-obsidian hover:bg-cream font-semibold text-[11px] transition-colors">
+            Ver ficha
+          </button>
+        `;
+        box.classList.remove('hidden');
+      } else {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
+    }
+
     function openItemModal(id = null, prefill = null) {
       closeMobileDimPicker();
       const existingItem = id ? state.items.find(i => i.id === id) : null;
@@ -7215,6 +7293,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               det.genres.slice(0, 4).forEach(g => addTagToModal(g, false));
               renderModalTagsUI();
             }
+            updateModalDuplicateWarning();
           }).catch(() => {});
         }
       }
@@ -7222,6 +7301,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const tagInput = document.getElementById('tag-new-input');
       if (tagInput) tagInput.value = '';
       renderModalTagsUI();
+      updateModalDuplicateWarning();
 
       document.getElementById('item-modal').classList.remove('hidden');
       const formEl = document.getElementById('item-form');
@@ -7293,6 +7373,17 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         coverUrl: document.getElementById('item-cover-url').value.trim(),
         connectedIds: checkedConns
       });
+
+      const dup = findDuplicateItem(data, id || null);
+      if (dup) {
+        updateModalDuplicateWarning();
+        showToast(`"${dup.title}" ya está en tu biblioteca`, {
+          actionLabel: 'Ver ficha',
+          duration: 6000,
+          onAction: () => openDuplicateFromModal(dup.id)
+        });
+        return;
+      }
 
       if (isRefugioVal && !(existingItem && isRefugioItem(existingItem))) {
         recordAffinityFeedback(data, 'refugio');
