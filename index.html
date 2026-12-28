@@ -395,11 +395,13 @@
       content-visibility: auto;
       contain-intrinsic-size: auto 230px;
     }
-    #view-detail {
+    #view-detail,
+    #view-person {
       position: relative;
       z-index: 20;
     }
-    #view-detail.detail-swiping {
+    #view-detail.detail-swiping,
+    #view-person.detail-swiping {
       background-color: var(--bg-body);
       box-shadow: -16px 0 36px rgba(0, 0, 0, 0.45);
       min-height: calc(100vh - 5rem);
@@ -1041,6 +1043,13 @@
          ========================================== -->
     <section id="view-detail" class="hidden space-y-6">
       <!-- Renderizado dinámicamente por renderDetailView() -->
+    </section>
+
+    <!-- ==========================================
+         VISTA 4: FICHA DE PERSONA (Estilo Letterboxd)
+         ========================================== -->
+    <section id="view-person" class="hidden space-y-6">
+      <!-- Renderizado dinámicamente por renderPersonView() -->
     </section>
     </div>
 
@@ -1950,9 +1959,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const parsedEpisode = Number(item.currentEpisode);
       const currentEpisode = Number.isInteger(parsedEpisode) && parsedEpisode >= 0 ? parsedEpisode : null;
       const credits = normalizeCreditsModel(item.credits);
+      const imdbId = String(item.imdbId || '').trim();
+      const tmdbId = item.tmdbId ? String(item.tmdbId).trim() : '';
 
       return {
         ...item,
+        imdbId,
+        tmdbId,
         saga: rawSaga,
         sagaOrder,
         currentSeason,
@@ -2568,7 +2581,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const mobileBar = document.getElementById('mobile-bottom-nav');
       if (mobileBar) {
-        if (view === 'detail') mobileBar.classList.add('hidden');
+        if (view === 'detail' || view === 'person') mobileBar.classList.add('hidden');
         else mobileBar.classList.remove('hidden');
       }
     }
@@ -2588,7 +2601,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
         view = 'library';
       }
-      if (!['home', 'library', 'detail'].includes(view)) {
+      if (!['home', 'library', 'detail', 'person'].includes(view)) {
         view = 'home';
       }
       const prevView = state.currentView;
@@ -2596,7 +2609,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if ((prevView === 'home' || prevView === 'library') && prevView !== view) {
         state.savedScrollY[prevView] = window.scrollY || window.pageYOffset || 0;
       }
-      if (view !== 'detail' && prevView !== 'detail') {
+      if ((view === 'home' || view === 'library') && (prevView === 'home' || prevView === 'library')) {
         state.previousView = view;
       }
       state.currentView = view;
@@ -2605,25 +2618,36 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const homeEl = document.getElementById('view-home');
       const libraryEl = document.getElementById('view-library');
       const detailEl = document.getElementById('view-detail');
+      const personEl = document.getElementById('view-person');
 
-      if (detailEl) {
-        detailEl.classList.remove('detail-swiping');
-        detailEl.style.animation = '';
-        detailEl.style.transition = '';
-        detailEl.style.transform = '';
-        detailEl.style.opacity = '';
-        detailEl.style.willChange = '';
-        detailEl.style.pointerEvents = '';
-      }
+      [detailEl, personEl].forEach(el => {
+        if (!el) return;
+        el.classList.remove('detail-swiping');
+        el.style.animation = '';
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.opacity = '';
+        el.style.willChange = '';
+        el.style.pointerEvents = '';
+      });
 
       if (view === 'detail') {
         if (homeEl) homeEl.classList.add('hidden');
         if (libraryEl) libraryEl.classList.add('hidden');
+        if (personEl) personEl.classList.add('hidden');
         if (detailEl) detailEl.classList.remove('hidden');
         renderDetailView();
         window.scrollTo(0, 0);
+      } else if (view === 'person') {
+        if (homeEl) homeEl.classList.add('hidden');
+        if (libraryEl) libraryEl.classList.add('hidden');
+        if (detailEl) detailEl.classList.add('hidden');
+        if (personEl) personEl.classList.remove('hidden');
+        renderPersonView();
+        window.scrollTo(0, 0);
       } else {
         if (detailEl) detailEl.classList.add('hidden');
+        if (personEl) personEl.classList.add('hidden');
         if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
         if (libraryEl) libraryEl.classList.toggle('hidden', view !== 'library');
 
@@ -2655,11 +2679,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function openItemDetail(id) {
       const target = state.items.find(i => i.id === id);
       if (!target) return;
-      if (state.currentView !== 'detail') {
-        const cur = state.currentView === 'home' ? 'home' : 'library';
-        state.previousView = cur;
+      if (state.currentView === 'home' || state.currentView === 'library') {
+        state.previousView = state.currentView;
         if (!state.savedScrollY) state.savedScrollY = { home: 0, library: 0 };
-        state.savedScrollY[cur] = window.scrollY || window.pageYOffset || 0;
+        state.savedScrollY[state.currentView] = window.scrollY || window.pageYOffset || 0;
       }
       state.detailItemId = id;
       const targetDim = getDimensionForType(target.type);
@@ -2696,27 +2719,42 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
 
       try {
-        const { results } = item.type === 'Libro'
-          ? await fetchBookCovers(item.title, item.author)
-          : await fetchMoviePosters(item.title, item.author, '', state.apiConfig.movieLang || 'en-US', item.type === 'Serie');
-        const best = dedupeCovers(results, 1)[0];
-        if (!best) {
-          if (statusEl) statusEl.textContent = 'No se encontró información automática. Prueba editar la obra y buscar con el título en inglés o ID de IMDb.';
-          showToast('No se encontró información automática');
-          return;
+        let best = null;
+        let det = null;
+        const lang = state.apiConfig.movieLang || 'en-US';
+        const hasTmdb = Boolean((state.apiConfig.tmdbKey || '').trim());
+
+        if (item.type !== 'Libro' && item.tmdbId && hasTmdb) {
+          det = item.type === 'Serie'
+            ? await fetchTmdbSeriesDetailsById(item.tmdbId, lang)
+            : await fetchTmdbDetailsById(item.tmdbId, lang);
         }
-        const det = await resolveSuggestionDetails(best);
+
+        if (!det) {
+          const idQuery = item.type !== 'Libro' && item.imdbId ? item.imdbId : '';
+          const { results } = item.type === 'Libro'
+            ? await fetchBookCovers(item.title, item.author)
+            : await fetchMoviePosters(item.title, item.author, idQuery, lang, item.type === 'Serie');
+          best = dedupeCovers(results, 1)[0];
+          if (!best) {
+            if (statusEl) statusEl.textContent = 'No se encontró información automática. Prueba editar la obra y buscar con el título en inglés o ID de IMDb.';
+            showToast('No se encontró información automática');
+            return;
+          }
+          det = await resolveSuggestionDetails(best);
+        }
+
         let updated = false;
         if (det) {
           if (det.author && (!item.author || item.author.trim() === '')) {
             item.author = det.author;
             updated = true;
           }
-          if (det.meta) {
+          if (det.meta && det.meta !== item.meta) {
             item.meta = det.meta;
             updated = true;
           }
-          if (det.synopsis) {
+          if (det.synopsis && det.synopsis !== item.synopsis) {
             item.synopsis = det.synopsis;
             updated = true;
           }
@@ -2733,9 +2771,28 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             item.credits = normalizeCreditsModel(det.credits);
             updated = true;
           }
+          if (det.imdbId && !item.imdbId) {
+            item.imdbId = String(det.imdbId).trim();
+            updated = true;
+          }
+          if (det.tmdbId && !item.tmdbId) {
+            item.tmdbId = String(det.tmdbId).trim();
+            updated = true;
+          }
         }
-        if (!item.coverUrl && best.url) {
-          item.coverUrl = best.url;
+        if (best) {
+          if (best.imdbId && !item.imdbId) {
+            item.imdbId = String(best.imdbId).trim();
+            updated = true;
+          }
+          if (best.tmdbId && !item.tmdbId) {
+            item.tmdbId = String(best.tmdbId).trim();
+            updated = true;
+          }
+        }
+        const resolvedCover = (det && det.coverUrl) || (best && best.url) || '';
+        if (!item.coverUrl && resolvedCover) {
+          item.coverUrl = resolvedCover;
           updated = true;
         }
         if (updated) {
@@ -2823,7 +2880,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             `}
           </div>
           <div class="min-w-0 flex-1">
-            <button type="button" data-person="${escapeAttr(member.name)}" onclick="filterByPerson(this.dataset.person)" title="Ver obras de ${escapeAttr(member.name)}"
+            <button type="button" data-person="${escapeAttr(member.name)}" onclick="openPersonView(this.dataset.person, 'actor')" title="Ver filmografía de ${escapeAttr(member.name)}"
               class="block max-w-full text-left text-xs font-medium text-cream hover:text-ambermuted cursor-pointer transition-colors truncate leading-snug">${escapeHTML(member.name)}</button>
             ${member.character
               ? `<p class="text-[11px] text-muted truncate leading-snug">${escapeHTML(member.character)}</p>`
@@ -2833,11 +2890,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       `;
     }
 
-    function renderClickableAuthorNamesHTML(authorStr) {
+    function renderClickableAuthorNamesHTML(authorStr, itemType = 'Libro') {
       const names = String(authorStr || '').split(',').map(s => s.trim()).filter(Boolean);
       if (!names.length) return '';
+      const role = itemType === 'Película' ? 'director' : (itemType === 'Serie' ? 'all' : 'author');
       return names.map(name => `
-        <button type="button" data-person="${escapeAttr(name)}" onclick="filterByPerson(this.dataset.person)" title="Ver obras de ${escapeAttr(name)}"
+        <button type="button" data-person="${escapeAttr(name)}" data-role="${role}" onclick="openPersonView(this.dataset.person, this.dataset.role)" title="Ver ficha de ${escapeAttr(name)}"
           class="text-cream font-medium hover:text-ambermuted cursor-pointer transition-colors">${escapeHTML(name)}</button>
       `).join('<span class="text-muted">, </span>');
     }
@@ -2986,7 +3044,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                   <span class="text-[11px] uppercase tracking-[0.16em] text-muted font-medium shrink-0">Guion:</span>
                   <div class="flex flex-wrap items-center gap-1.5">
                     ${writers.map(w => `
-                      <button type="button" data-person="${escapeAttr(w)}" onclick="filterByPerson(this.dataset.person)" title="Ver obras de ${escapeAttr(w)}"
+                      <button type="button" data-person="${escapeAttr(w)}" onclick="openPersonView(this.dataset.person, 'writer')" title="Ver filmografía de ${escapeAttr(w)}"
                         class="text-xs px-2.5 py-1 rounded-lg bg-obsidian/75 border border-white/10 text-cream/90 hover:text-ambermuted hover:border-ambermuted/50 cursor-pointer transition-colors">${escapeHTML(w)}</button>
                     `).join('')}
                   </div>
@@ -3010,13 +3068,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                             <div class="bg-obsidian/50 border border-white/5 rounded-xl p-3.5 space-y-2">
                               <h5 class="text-[10px] uppercase tracking-[0.18em] text-ambermuted font-semibold">${escapeHTML(translateCreditDepartment(dept))}</h5>
                               <ul class="space-y-1.5">
-                                ${members.map(m => `
+                                ${members.map(m => {
+                                  const crewRole = m.job === 'Director' ? 'director' : 'crew';
+                                  return `
                                   <li class="flex items-baseline justify-between gap-2 text-xs">
-                                    <button type="button" data-person="${escapeAttr(m.name)}" onclick="filterByPerson(this.dataset.person)" title="Ver obras de ${escapeAttr(m.name)}"
+                                    <button type="button" data-person="${escapeAttr(m.name)}" data-role="${crewRole}" onclick="openPersonView(this.dataset.person, this.dataset.role)" title="Ver filmografía de ${escapeAttr(m.name)}"
                                       class="text-left text-cream/90 font-medium hover:text-ambermuted cursor-pointer transition-colors truncate">${escapeHTML(m.name)}</button>
                                     <span class="text-[11px] text-muted text-right shrink-0">${escapeHTML(translateCreditJob(m.job))}</span>
                                   </li>
-                                `).join('')}
+                                `;
+                                }).join('')}
                               </ul>
                             </div>
                           `;
@@ -3181,7 +3242,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                   <h2 class="font-serif text-3xl sm:text-4xl text-cream leading-tight">${escapeHTML(item.title)}</h2>
                   <p class="text-sm sm:text-base text-muted mt-1.5">
                     ${item.author
-                      ? `${item.type === 'Película' ? 'Dirigida por' : (item.type === 'Serie' ? 'Creada por' : 'Escrito por')} ${renderClickableAuthorNamesHTML(item.author)}`
+                      ? `${item.type === 'Película' ? 'Dirigida por' : (item.type === 'Serie' ? 'Creada por' : 'Escrito por')} ${renderClickableAuthorNamesHTML(item.author, item.type)}`
                       : `<span class="italic text-muted/60">Falta ${getAuthorRoleLabel(item.type)}</span>`}
                   </p>
                   ${hasLatestRating ? `
@@ -3360,6 +3421,669 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           `}
         </div>
       `;
+      if (!options.skipIcons) lucide.createIcons();
+    }
+
+    /* =====================================================================
+       VISTA DE PERSONA ESTILO LETTERBOXD (#view-person)
+       ===================================================================== */
+    let personViewState = {
+      name: '',
+      role: 'all', // 'all' | 'actor' | 'director' | 'writer' | 'crew' | 'author'
+      sort: 'popularity', // 'popularity' | 'newest' | 'oldest' | 'watched'
+      bioExpanded: false,
+      returnView: 'library', // 'home' | 'library' | 'detail'
+      returnDetailId: null,
+      loading: false,
+      usedTmdb: false,
+      isBookAuthor: false,
+      tmdbPerson: null,
+      creditsByRole: { all: [], actor: [], director: [], writer: [], crew: [] },
+      renderedCredits: [],
+      requestToken: 0
+    };
+
+    const PERSON_ROLE_LABELS = {
+      all: 'Todos',
+      actor: 'Actor',
+      director: 'Director',
+      writer: 'Guionista',
+      crew: 'Equipo',
+      author: 'Autor'
+    };
+
+    function extractFourDigitYear(str) {
+      const m = String(str || '').match(/\b(1[89]\d{2}|20\d{2})\b/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function findLocalMatchForCredit(credit) {
+      if (!credit) return null;
+      if (credit.localId) {
+        const direct = state.items.find(i => i.id === credit.localId);
+        if (direct) return direct;
+      }
+      const creditType = credit.type || (credit.mediaType === 'tv' ? 'Serie' : 'Película');
+      const cTmdb = credit.tmdbId ? String(credit.tmdbId).trim() : '';
+      const cImdb = credit.imdbId ? String(credit.imdbId).trim().toLowerCase() : '';
+      const cTitle = normalizeText(credit.title);
+      const cOrig = normalizeText(credit.originalTitle);
+      const cYear = credit.year ? Number(credit.year) : null;
+
+      // 1. Coincidencia exacta por tmdbId o imdbId
+      if (cTmdb) {
+        const byTmdb = state.items.find(i => i.type === creditType && String(i.tmdbId || '').trim() === cTmdb);
+        if (byTmdb) return byTmdb;
+      }
+      if (cImdb) {
+        const byImdb = state.items.find(i => String(i.imdbId || '').trim().toLowerCase() === cImdb);
+        if (byImdb) return byImdb;
+      }
+
+      // 2. Coincidencia por título normalizado + tipo (con comprobación suave de año si ambos existen)
+      if (!cTitle && !cOrig) return null;
+      return state.items.find(i => {
+        if (i.type !== creditType) return false;
+        const iTitle = normalizeText(i.title);
+        if (!iTitle) return false;
+        const titleMatch = (cTitle && iTitle === cTitle) || (cOrig && iTitle === cOrig);
+        if (!titleMatch) return false;
+        if (cYear) {
+          const iYear = extractFourDigitYear(i.meta);
+          if (iYear && Math.abs(iYear - cYear) > 2) return false;
+        }
+        return true;
+      }) || null;
+    }
+
+    function itemMatchesPersonName(item, normTarget) {
+      if (!item || !normTarget) return false;
+      const authorParts = String(item.author || '').split(',').map(s => normalizeText(s)).filter(Boolean);
+      if (authorParts.some(p => p === normTarget)) return true;
+      const cr = item.credits || {};
+      if (Array.isArray(cr.cast) && cr.cast.some(c => normalizeText(c && c.name) === normTarget)) return true;
+      if (Array.isArray(cr.writers) && cr.writers.some(w => normalizeText(w) === normTarget)) return true;
+      if (Array.isArray(cr.crew) && cr.crew.some(m => normalizeText(m && m.name) === normTarget)) return true;
+      return false;
+    }
+
+    function buildLocalPersonCredits(personName) {
+      const normTarget = normalizeText(personName);
+      const buckets = { all: [], actor: [], director: [], writer: [], crew: [] };
+      if (!normTarget) return buckets;
+
+      const makeLocalEntry = (item, roleNote = '') => {
+        const yNum = extractFourDigitYear(item.meta);
+        return {
+          key: `local:${item.id}`,
+          localId: item.id,
+          tmdbId: item.tmdbId || '',
+          imdbId: item.imdbId || '',
+          mediaType: item.type === 'Serie' ? 'tv' : (item.type === 'Película' ? 'movie' : 'book'),
+          type: item.type,
+          title: item.title,
+          originalTitle: item.title,
+          year: yNum ? String(yNum) : '',
+          date: yNum ? `${yNum}-01-01` : '',
+          posterPath: '',
+          coverUrl: item.coverUrl || '',
+          popularity: 50,
+          voteAverage: 0,
+          overview: item.synopsis || '',
+          roleNote
+        };
+      };
+
+      state.items.forEach(item => {
+        if (!itemMatchesPersonName(item, normTarget)) return;
+        const authorMatch = String(item.author || '').split(',').map(s => normalizeText(s)).includes(normTarget);
+        const cr = item.credits || {};
+        const castHit = Array.isArray(cr.cast) ? cr.cast.find(c => normalizeText(c && c.name) === normTarget) : null;
+        const writerHit = Array.isArray(cr.writers) && cr.writers.some(w => normalizeText(w) === normTarget);
+        const crewHits = Array.isArray(cr.crew) ? cr.crew.filter(m => normalizeText(m && m.name) === normTarget) : [];
+        const isDirCrew = crewHits.some(m => m.job === 'Director');
+        const otherCrew = crewHits.filter(m => m.job !== 'Director');
+
+        const roles = [];
+        if (castHit) {
+          buckets.actor.push(makeLocalEntry(item, castHit.character || 'Reparto'));
+          roles.push(castHit.character || 'Actor');
+        }
+        if ((item.type === 'Película' && authorMatch) || isDirCrew) {
+          buckets.director.push(makeLocalEntry(item, 'Director'));
+          roles.push('Director');
+        }
+        if (writerHit) {
+          buckets.writer.push(makeLocalEntry(item, 'Guion'));
+          roles.push('Guionista');
+        }
+        if (otherCrew.length > 0 || (item.type === 'Serie' && authorMatch && !isDirCrew)) {
+          const jobsLabel = otherCrew.length ? otherCrew.map(m => translateCreditJob(m.job)).join(', ') : 'Creador';
+          buckets.crew.push(makeLocalEntry(item, jobsLabel));
+          roles.push(jobsLabel);
+        }
+        if (item.type === 'Libro' && authorMatch) {
+          roles.push('Autor');
+        }
+        buckets.all.push(makeLocalEntry(item, roles.join(' · ') || ''));
+      });
+
+      return buckets;
+    }
+
+    function buildPersonCreditsFromTmdb(combinedCredits, personName) {
+      const buckets = { all: [], actor: [], director: [], writer: [], crew: [] };
+      const seenByBucket = {
+        all: new Map(),
+        actor: new Map(),
+        director: new Map(),
+        writer: new Map(),
+        crew: new Map()
+      };
+
+      const addToBucket = (bucketName, entry) => {
+        const map = seenByBucket[bucketName];
+        if (!map.has(entry.key)) {
+          map.set(entry.key, { ...entry });
+        } else {
+          const existing = map.get(entry.key);
+          if (entry.roleNote && existing.roleNote && !existing.roleNote.includes(entry.roleNote)) {
+            existing.roleNote = `${existing.roleNote} · ${entry.roleNote}`;
+          } else if (entry.roleNote && !existing.roleNote) {
+            existing.roleNote = entry.roleNote;
+          }
+          if (!existing.posterPath && entry.posterPath) existing.posterPath = entry.posterPath;
+          if (entry.popularity > existing.popularity) existing.popularity = entry.popularity;
+        }
+      };
+
+      const normalizeCredit = (raw, roleNote) => {
+        if (!raw || (raw.media_type !== 'movie' && raw.media_type !== 'tv')) return null;
+        const isTv = raw.media_type === 'tv';
+        const dateStr = isTv ? (raw.first_air_date || '') : (raw.release_date || '');
+        const title = (isTv ? (raw.name || raw.original_name) : (raw.title || raw.original_title)) || '';
+        if (!title) return null;
+        return {
+          key: `${raw.media_type}:${raw.id}`,
+          tmdbId: String(raw.id),
+          imdbId: '',
+          mediaType: raw.media_type,
+          type: isTv ? 'Serie' : 'Película',
+          title,
+          originalTitle: (isTv ? raw.original_name : raw.original_title) || title,
+          year: dateStr ? String(dateStr).slice(0, 4) : '',
+          date: dateStr,
+          posterPath: raw.poster_path || '',
+          coverUrl: raw.poster_path ? `https://image.tmdb.org/t/p/w500${raw.poster_path}` : '',
+          popularity: Number(raw.popularity) || 0,
+          voteAverage: Number(raw.vote_average) || 0,
+          overview: truncateText(raw.overview || '', 320),
+          roleNote: roleNote || ''
+        };
+      };
+
+      const rawCast = Array.isArray(combinedCredits && combinedCredits.cast) ? combinedCredits.cast : [];
+      const rawCrew = Array.isArray(combinedCredits && combinedCredits.crew) ? combinedCredits.crew : [];
+      const writingJobs = new Set(['Screenplay', 'Writer', 'Story', 'Teleplay', 'Novel', 'Characters']);
+
+      rawCast.forEach(c => {
+        const entry = normalizeCredit(c, c.character || 'Reparto');
+        if (!entry) return;
+        addToBucket('actor', entry);
+        addToBucket('all', entry);
+      });
+
+      rawCrew.forEach(c => {
+        const job = String(c.job || '').trim();
+        const dept = String(c.department || '').trim();
+        const entry = normalizeCredit(c, translateCreditJob(job) || translateCreditDepartment(dept));
+        if (!entry) return;
+        if (job === 'Director') {
+          addToBucket('director', entry);
+        } else if (dept === 'Writing' || writingJobs.has(job)) {
+          addToBucket('writer', entry);
+        } else {
+          addToBucket('crew', entry);
+        }
+        addToBucket('all', entry);
+      });
+
+      // Combinar también obras locales que ya existan en tu Nexo y no estén ya en TMDB
+      const localBuckets = buildLocalPersonCredits(personName);
+      ['all', 'actor', 'director', 'writer', 'crew'].forEach(b => {
+        buckets[b] = Array.from(seenByBucket[b].values());
+        localBuckets[b].forEach(loc => {
+          const alreadyPresent = buckets[b].some(c => {
+            const matched = findLocalMatchForCredit(c);
+            return matched && matched.id === loc.localId;
+          });
+          if (!alreadyPresent) buckets[b].push(loc);
+        });
+      });
+
+      return buckets;
+    }
+
+    async function fetchPersonDataFromTmdb(name, token) {
+      const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
+      if (!tmdbKey || !name) return;
+
+      try {
+        const searchData = await tmdbFetchJson(`/search/person?query=${encodeURIComponent(name)}&include_adult=false&language=es-ES&page=1`, tmdbKey);
+        if (token !== personViewState.requestToken) return;
+        const results = (searchData && Array.isArray(searchData.results)) ? searchData.results : [];
+        if (results.length === 0) {
+          personViewState.loading = false;
+          renderPersonView();
+          return;
+        }
+
+        const normQuery = normalizeText(name);
+        const exact = results.find(p => normalizeText(p.name) === normQuery);
+        const picked = exact || results[0];
+
+        const detail = await tmdbFetchJson(`/person/${picked.id}?language=es-ES&append_to_response=combined_credits`, tmdbKey);
+        if (token !== personViewState.requestToken) return;
+        if (!detail) {
+          personViewState.loading = false;
+          renderPersonView();
+          return;
+        }
+
+        let biography = String(detail.biography || '').trim();
+        if (!biography) {
+          try {
+            const enDetail = await tmdbFetchJson(`/person/${picked.id}?language=en-US`, tmdbKey);
+            if (token !== personViewState.requestToken) return;
+            if (enDetail && enDetail.biography) {
+              biography = String(enDetail.biography).trim();
+            }
+          } catch (e) {}
+        }
+
+        personViewState.tmdbPerson = {
+          id: detail.id,
+          name: detail.name || name,
+          biography,
+          profile_path: detail.profile_path || picked.profile_path || '',
+          birthday: detail.birthday || '',
+          place_of_birth: detail.place_of_birth || '',
+          known_for_department: detail.known_for_department || ''
+        };
+        personViewState.creditsByRole = buildPersonCreditsFromTmdb(detail.combined_credits, personViewState.tmdbPerson.name);
+        personViewState.usedTmdb = true;
+
+        // Si el rol inicial pedido no tiene obras, cambiar automáticamente a 'all'
+        if (personViewState.role !== 'all') {
+          const list = personViewState.creditsByRole[personViewState.role] || [];
+          if (list.length === 0) personViewState.role = 'all';
+        }
+      } catch (e) {
+        // Mantener respaldo local si falla TMDB
+      } finally {
+        if (token === personViewState.requestToken) {
+          personViewState.loading = false;
+          if (state.currentView === 'person') {
+            renderPersonView();
+          }
+        }
+      }
+    }
+
+    function openPersonView(name, initialRole = 'all') {
+      const cleanName = String(name || '').trim();
+      if (!cleanName) return;
+
+      if (state.currentView !== 'person') {
+        personViewState.returnView = state.currentView;
+        personViewState.returnDetailId = state.currentView === 'detail' ? state.detailItemId : null;
+      }
+
+      const token = ++personViewState.requestToken;
+      const isBookAuthor = initialRole === 'author';
+      const hasTmdb = Boolean((state.apiConfig.tmdbKey || '').trim());
+      const normalizedRole = ['all', 'actor', 'director', 'writer', 'crew'].includes(initialRole) ? initialRole : 'all';
+
+      personViewState.name = cleanName;
+      personViewState.role = normalizedRole;
+      personViewState.sort = 'popularity';
+      personViewState.bioExpanded = false;
+      personViewState.usedTmdb = false;
+      personViewState.isBookAuthor = isBookAuthor;
+      personViewState.tmdbPerson = null;
+      personViewState.creditsByRole = buildLocalPersonCredits(cleanName);
+      personViewState.loading = hasTmdb && !isBookAuthor;
+
+      if (personViewState.role !== 'all' && (personViewState.creditsByRole[personViewState.role] || []).length === 0 && !personViewState.loading) {
+        personViewState.role = 'all';
+      }
+
+      switchView('person');
+
+      if (hasTmdb && !isBookAuthor) {
+        fetchPersonDataFromTmdb(cleanName, token);
+      }
+    }
+
+    function closePersonView() {
+      if (personViewState.returnView === 'detail' && personViewState.returnDetailId && state.items.find(i => i.id === personViewState.returnDetailId)) {
+        state.detailItemId = personViewState.returnDetailId;
+        switchView('detail');
+        return;
+      }
+      const fallback = personViewState.returnView === 'home' ? 'home' : 'library';
+      switchView(fallback);
+    }
+
+    function setPersonRole(role) {
+      if (!['all', 'actor', 'director', 'writer', 'crew'].includes(role)) return;
+      personViewState.role = role;
+      renderPersonView();
+    }
+
+    function setPersonSort(sort) {
+      personViewState.sort = sort || 'popularity';
+      renderPersonView();
+    }
+
+    function togglePersonBio() {
+      personViewState.bioExpanded = !personViewState.bioExpanded;
+      renderPersonView();
+    }
+
+    function onPersonCreditClick(idx) {
+      const credit = personViewState.renderedCredits[idx];
+      if (!credit) return;
+      const localMatch = findLocalMatchForCredit(credit);
+      if (localMatch) {
+        openItemDetail(localMatch.id);
+        return;
+      }
+
+      const yearPart = credit.year || '';
+      const ratingPart = credit.voteAverage ? `★ ${Number(credit.voteAverage).toFixed(1)} TMDB` : '';
+      const meta = [yearPart, ratingPart].filter(Boolean).join(' · ');
+      const prefillAuthor = (personViewState.role === 'director' || credit.roleNote === 'Director')
+        ? (personViewState.tmdbPerson?.name || personViewState.name)
+        : '';
+
+      openItemModal(null, {
+        title: credit.title,
+        type: credit.type || 'Película',
+        author: prefillAuthor,
+        coverUrl: credit.coverUrl || (credit.posterPath ? `https://image.tmdb.org/t/p/w500${credit.posterPath}` : ''),
+        tmdbId: credit.tmdbId || '',
+        imdbId: credit.imdbId || '',
+        synopsis: credit.overview || '',
+        meta
+      });
+    }
+
+    function renderPersonView(options = {}) {
+      const container = document.getElementById('view-person');
+      if (!container) return;
+
+      const personName = (personViewState.tmdbPerson && personViewState.tmdbPerson.name) || personViewState.name || 'Persona';
+      const activeRole = personViewState.role || 'all';
+      const roleItems = personViewState.creditsByRole[activeRole] || [];
+
+      // Cruzar la filmografía del rol activo con tus obras Completado en tu Nexo
+      const matchedItems = roleItems.map(c => ({ credit: c, local: findLocalMatchForCredit(c) }));
+      const totalCount = matchedItems.length;
+      const watchedCount = matchedItems.filter(m => m.local && m.local.status === 'Completado').length;
+      const watchedPct = totalCount > 0 ? Math.round((watchedCount / totalCount) * 100) : 0;
+
+      // Filtrado / ordenación de la cuadrícula
+      let displayEntries = [...matchedItems];
+      if (personViewState.sort === 'watched') {
+        displayEntries = displayEntries.filter(m => m.local && m.local.status === 'Completado');
+      }
+      displayEntries.sort((a, b) => {
+        if (personViewState.sort === 'newest') {
+          const da = a.credit.date || '0000';
+          const db = b.credit.date || '0000';
+          if (db !== da) return db.localeCompare(da);
+          return (b.credit.popularity || 0) - (a.credit.popularity || 0);
+        }
+        if (personViewState.sort === 'oldest') {
+          const da = a.credit.date || '9999';
+          const db = b.credit.date || '9999';
+          if (da !== db) return da.localeCompare(db);
+          return (b.credit.popularity || 0) - (a.credit.popularity || 0);
+        }
+        // 'popularity' o 'watched'
+        if (personViewState.sort === 'watched') {
+          const ra = a.local && hasItemRating(a.local) ? getLatestRating(a.local) : -1;
+          const rb = b.local && hasItemRating(b.local) ? getLatestRating(b.local) : -1;
+          if (rb !== ra) return rb - ra;
+        }
+        return (b.credit.popularity || 0) - (a.credit.popularity || 0);
+      });
+
+      personViewState.renderedCredits = displayEntries.map(e => e.credit);
+
+      // Roles disponibles (solo los que tienen obras)
+      const roleOrder = ['all', 'actor', 'director', 'writer', 'crew'];
+      const availableRoles = roleOrder.filter(r => (personViewState.creditsByRole[r] || []).length > 0);
+      const eyebrowRole = personViewState.isBookAuthor
+        ? 'AUTOR EN TU NEXO'
+        : (PERSON_ROLE_LABELS[activeRole] || 'TODOS').toUpperCase();
+
+      const profilePath = personViewState.tmdbPerson && personViewState.tmdbPerson.profile_path;
+      const profilePhotoUrl = profilePath ? `https://image.tmdb.org/t/p/w500${profilePath}` : '';
+      const bioText = String((personViewState.tmdbPerson && personViewState.tmdbPerson.biography) || '').trim();
+      const hasLongBio = bioText.length > 200;
+      const hasTmdbKey = Boolean((state.apiConfig.tmdbKey || '').trim());
+      const backTitle = personViewState.returnView === 'detail'
+        ? 'Volver a la Ficha'
+        : (personViewState.returnView === 'home' ? 'Volver a Inicio' : 'Volver a Biblioteca');
+
+      container.innerHTML = `
+        <!-- Cabecera estilo Letterboxd -->
+        <div class="flex items-start justify-between gap-3 border-b border-white/5 pb-4">
+          <div class="flex items-start gap-3 min-w-0">
+            <button type="button" onclick="closePersonView()" title="${escapeAttr(backTitle)}" aria-label="${escapeAttr(backTitle)}"
+              class="mt-1 p-2 rounded-full bg-surface/70 hover:bg-surface border border-white/10 text-ambermuted hover:text-cream transition-colors shrink-0">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <div class="min-w-0">
+              <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-ambermuted font-semibold">
+                ${personViewState.isBookAuthor ? 'OBRAS · ' : 'FILMOGRAFÍA · '}${escapeHTML(eyebrowRole)}
+              </p>
+              <h2 class="font-serif text-3xl sm:text-4xl text-cream leading-tight break-words mt-0.5">${escapeHTML(personName)}</h2>
+            </div>
+          </div>
+          ${personViewState.loading ? `
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-ambermuted bg-ambermuted/10 border border-ambermuted/30 px-2.5 py-1 rounded-full shrink-0 mt-1">
+              <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+              <span>Cargando TMDB...</span>
+            </span>
+          ` : ''}
+        </div>
+
+        <!-- Barra de controles: Roles y Ordenación -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${availableRoles.length > 1 ? availableRoles.map(r => {
+              const cnt = (personViewState.creditsByRole[r] || []).length;
+              const isAct = r === activeRole;
+              return `
+                <button type="button" onclick="setPersonRole('${r}')"
+                  class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${isAct
+                    ? 'bg-ambermuted text-obsidian border-ambermuted font-semibold'
+                    : 'bg-charcoal border-white/10 text-muted hover:text-cream hover:border-ambermuted/40'}">
+                  ${escapeHTML(PERSON_ROLE_LABELS[r])} <span class="${isAct ? 'text-obsidian/75' : 'text-muted/70'} ml-0.5">${cnt}</span>
+                </button>
+              `;
+            }).join('') : `
+              <span class="text-xs text-muted">${totalCount} ${totalCount === 1 ? 'obra' : 'obras'}</span>
+            `}
+          </div>
+
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <label for="person-sort-select" class="text-[11px] uppercase tracking-wider text-muted shrink-0">Ordenar:</label>
+            <select id="person-sort-select" onchange="setPersonSort(this.value)"
+              class="bg-charcoal border border-white/10 rounded-xl px-3 py-1.5 text-xs text-cream focus:outline-none focus:border-ambermuted/60">
+              <option value="popularity" ${personViewState.sort === 'popularity' ? 'selected' : ''}>Popularidad</option>
+              <option value="newest" ${personViewState.sort === 'newest' ? 'selected' : ''}>Más recientes</option>
+              <option value="oldest" ${personViewState.sort === 'oldest' ? 'selected' : ''}>Más antiguas</option>
+              <option value="watched" ${personViewState.sort === 'watched' ? 'selected' : ''}>Solo vistas en mi Nexo</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Layout 2 columnas: Perfil arriba en móvil (order-1 lg:order-2) y Pósters a la izquierda en escritorio (order-2 lg:order-1) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 items-start">
+
+          <!-- Columna Lateral: Perfil y Progreso estilo Letterboxd -->
+          <aside class="order-1 lg:order-2 space-y-4">
+            <!-- Tarjeta de Perfil (Foto + Bio) -->
+            <div class="bg-charcoal border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-row lg:flex-col gap-4 items-start">
+              <div class="w-24 sm:w-28 lg:w-full aspect-[2/3] shrink-0 rounded-xl overflow-hidden border border-white/10 bg-surface flex items-center justify-center shadow-lg">
+                ${profilePhotoUrl ? `
+                  <img src="${escapeAttr(profilePhotoUrl)}" alt="${escapeAttr(personName)}" loading="lazy" decoding="async"
+                    class="w-full h-full object-cover"
+                    onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                  <span class="hidden font-serif text-3xl font-semibold text-ambermuted">${escapeHTML(getNameInitials(personName))}</span>
+                ` : `
+                  <span class="font-serif text-3xl sm:text-4xl font-semibold text-ambermuted">${escapeHTML(getNameInitials(personName))}</span>
+                `}
+              </div>
+
+              <div class="flex-1 min-w-0 space-y-2.5 w-full">
+                ${personViewState.tmdbPerson && (personViewState.tmdbPerson.birthday || personViewState.tmdbPerson.place_of_birth) ? `
+                  <p class="text-[11px] text-muted leading-snug">
+                    ${[personViewState.tmdbPerson.birthday ? personViewState.tmdbPerson.birthday.slice(0, 4) : '', personViewState.tmdbPerson.place_of_birth || ''].filter(Boolean).join(' · ')}
+                  </p>
+                ` : ''}
+
+                ${bioText ? `
+                  <div class="space-y-1.5">
+                    <p class="text-xs text-cream/85 leading-relaxed ${personViewState.bioExpanded ? '' : 'line-clamp-4'}">${escapeHTML(bioText)}</p>
+                    ${hasLongBio ? `
+                      <button type="button" onclick="togglePersonBio()"
+                        class="text-[11px] font-medium text-ambermuted hover:underline">
+                        ${personViewState.bioExpanded ? 'Mostrar menos' : 'Leer más'}
+                      </button>
+                    ` : ''}
+                  </div>
+                ` : `
+                  <p class="text-xs text-muted/75 italic leading-relaxed">
+                    ${personViewState.loading
+                      ? 'Cargando biografía...'
+                      : (personViewState.isBookAuthor
+                        ? 'Mostrando las obras de este autor registradas en tu Nexo.'
+                        : 'Sin biografía disponible.')}
+                  </p>
+                `}
+
+                ${!hasTmdbKey && !personViewState.isBookAuthor ? `
+                  <div class="pt-1">
+                    <button type="button" onclick="openSettingsModal()"
+                      class="inline-flex items-center gap-1.5 text-[11px] text-ambermuted hover:underline font-medium">
+                      <i data-lucide="key-round" class="w-3 h-3 shrink-0"></i>
+                      <span>Añade clave TMDB en Ajustes para ver su filmografía completa</span>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Tarjeta de Progreso estilo Letterboxd -->
+            <div class="bg-charcoal border border-white/10 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-end justify-between gap-3">
+                <div>
+                  <p class="text-[10px] uppercase tracking-[0.18em] text-muted font-medium">Tu progreso</p>
+                  <p class="text-sm text-cream font-medium mt-0.5">
+                    ${personViewState.isBookAuthor ? 'Has completado' : 'Has visto'} <span class="text-ambermuted font-semibold">${watchedCount}</span> de <span class="text-cream">${totalCount}</span>
+                  </p>
+                </div>
+                <span class="font-serif text-3xl leading-none text-ambermuted font-semibold">${watchedPct}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div style="width: ${watchedPct}%;" class="h-full rounded-full bg-ambermuted transition-all duration-500"></div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Columna Principal: Cuadrícula de Pósters 2:3 -->
+          <div class="order-2 lg:order-1 min-w-0">
+            ${displayEntries.length === 0 ? `
+              <div class="bg-charcoal/50 border border-dashed border-white/10 rounded-2xl p-10 text-center space-y-2">
+                <p class="text-sm text-muted">
+                  ${personViewState.loading
+                    ? 'Cargando filmografía...'
+                    : (personViewState.sort === 'watched'
+                      ? 'Todavía no has marcado ninguna obra de esta lista como Completada en tu Nexo.'
+                      : 'No se encontraron obras para mostrar en este filtro.')}
+                </p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                ${displayEntries.map((entry, idx) => {
+                  const c = entry.credit;
+                  const local = entry.local;
+                  const posterSrc = c.posterPath
+                    ? `https://image.tmdb.org/t/p/w342${c.posterPath}`
+                    : (c.coverUrl || (local && local.coverUrl) || '');
+                  const isDone = Boolean(local && local.status === 'Completado');
+                  const isInList = Boolean(local && !isDone);
+                  const isRef = Boolean(local && isRefugioItem(local));
+                  const hasRate = Boolean(local && hasItemRating(local));
+                  const ratingVal = hasRate ? getLatestRating(local) : null;
+                  const tooltip = [c.title, c.year, c.roleNote, local ? `En tu Nexo (${local.status})` : 'Clic para añadir a tu Nexo'].filter(Boolean).join(' · ');
+
+                  return `
+                    <button type="button" onclick="onPersonCreditClick(${idx})" title="${escapeAttr(tooltip)}"
+                      class="group relative aspect-[2/3] w-full rounded-xl overflow-hidden border transition-all text-left bg-surface shadow-md ${isDone
+                        ? 'border-emerald-400/50 hover:border-emerald-300'
+                        : (isInList ? 'border-ambermuted/45 hover:border-ambermuted' : 'border-white/10 hover:border-ambermuted/60')}">
+                      ${posterSrc ? `
+                        <img src="${escapeAttr(posterSrc)}" alt="${escapeAttr(c.title)}" loading="lazy" decoding="async"
+                          class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                        <div class="hidden w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-gradient-to-br from-surface to-obsidian">
+                          <i data-lucide="${getTypeIcon(c.type)}" class="w-5 h-5 text-ambermuted/70 mb-1.5 shrink-0"></i>
+                          <span class="font-serif text-[11px] text-cream/90 leading-tight line-clamp-3">${escapeHTML(c.title)}</span>
+                          ${c.year ? `<span class="text-[10px] text-muted mt-1">${escapeHTML(c.year)}</span>` : ''}
+                        </div>
+                      ` : `
+                        <div class="w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-gradient-to-br from-surface to-obsidian">
+                          <i data-lucide="${getTypeIcon(c.type)}" class="w-5 h-5 text-ambermuted/70 mb-1.5 shrink-0"></i>
+                          <span class="font-serif text-[11px] text-cream/90 leading-tight line-clamp-3">${escapeHTML(c.title)}</span>
+                          ${c.year ? `<span class="text-[10px] text-muted mt-1">${escapeHTML(c.year)}</span>` : ''}
+                        </div>
+                      `}
+
+                      <!-- Etiqueta sutil de título al pasar el cursor (escritorio) -->
+                      <div class="pointer-events-none absolute inset-x-0 top-0 p-2 bg-gradient-to-b from-obsidian/90 via-obsidian/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                        <p class="text-[11px] font-medium text-cream leading-tight line-clamp-2">${escapeHTML(c.title)}</p>
+                        ${c.year ? `<p class="text-[10px] text-ambermuted mt-0.5">${escapeHTML(c.year)}</p>` : ''}
+                      </div>
+
+                      <!-- Indicadores discretos de estado en tu Nexo -->
+                      ${local ? `
+                        <div class="pointer-events-none absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-obsidian/95 via-obsidian/70 to-transparent flex items-center justify-between gap-1">
+                          <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-obsidian/85 border border-white/10 text-[10px] font-semibold leading-none ${isDone ? 'text-emerald-400' : 'text-ambermuted'}">
+                            <i data-lucide="${isDone ? 'eye' : 'clock'}" class="w-3 h-3 shrink-0"></i>
+                            ${isDone && hasRate ? `<span class="text-cream">${formatRatingNumber(ratingVal)}★</span>` : ''}
+                          </div>
+                          ${isRef ? `
+                            <span class="inline-flex items-center justify-center p-1 rounded-md bg-obsidian/85 border border-ambermuted/40 text-ambermuted">
+                              <i data-lucide="heart" class="w-2.5 h-2.5 fill-current"></i>
+                            </span>
+                          ` : ''}
+                        </div>
+                      ` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
       if (!options.skipIcons) lucide.createIcons();
     }
 
@@ -4821,7 +5545,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         meta: buildOmdbMeta(d),
         synopsis: truncateText(plot, 320),
         genres: genre ? genre.split(',').map(g => g.trim().toLowerCase()).filter(Boolean) : [],
-        credits: normalizeCreditsModel({ cast: omdbCast, writers: omdbWriters, crew: omdbCrew })
+        credits: normalizeCreditsModel({ cast: omdbCast, writers: omdbWriters, crew: omdbCrew }),
+        imdbId: cleanOmdbVal(d.imdbID) || imdbId,
+        coverUrl: (d.Poster && d.Poster !== 'N/A') ? d.Poster.replace(/_SX300\./i, '_SX600.') : ''
       };
     }
 
@@ -4829,7 +5555,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
       if (!tmdbKey || !tmdbId) return null;
       const useLang = lang === 'both' ? 'en-US' : (lang || 'en-US');
-      const d = await tmdbFetchJson(`/tv/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits`, tmdbKey);
+      const d = await tmdbFetchJson(`/tv/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits,external_ids`, tmdbKey);
       if (!d) return null;
       let creators = Array.isArray(d.created_by) ? d.created_by.map(c => c && c.name).filter(Boolean) : [];
       if (creators.length === 0 && d.credits && Array.isArray(d.credits.crew)) {
@@ -4867,7 +5593,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         genres: genres.map(g => g.toLowerCase()),
         saga: '',
         sagaOrder: null,
-        credits
+        credits,
+        tmdbId: String(tmdbId),
+        imdbId: (d.external_ids && d.external_ids.imdb_id) ? String(d.external_ids.imdb_id).trim() : '',
+        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : ''
       };
     }
 
@@ -4914,7 +5643,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         genres: genres.map(g => g.toLowerCase()),
         saga,
         sagaOrder,
-        credits
+        credits,
+        tmdbId: String(tmdbId),
+        imdbId: d.imdb_id ? String(d.imdb_id).trim() : '',
+        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : ''
       };
     }
 
@@ -5405,27 +6137,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         saga: sug.saga || '',
         sagaOrder: sug.sagaOrder || null,
         sector: '',
-        credits: sug.credits ? normalizeCreditsModel(sug.credits) : null
+        credits: sug.credits ? normalizeCreditsModel(sug.credits) : null,
+        imdbId: sug.imdbId ? String(sug.imdbId).trim() : '',
+        tmdbId: sug.tmdbId ? String(sug.tmdbId).trim() : '',
+        coverUrl: sug.url || ''
       };
 
       const itemType = sug.isBook ? 'Libro' : (sug.isSeries ? 'Serie' : 'Película');
 
-      if (sug.imdbId && (!details.author || !hasItemCredits(details.credits))) {
-        try {
-          const omdbDet = await fetchOmdbDetailsById(sug.imdbId);
-          if (omdbDet) {
-            details = {
-              ...details,
-              title: omdbDet.title || details.title,
-              author: omdbDet.author || details.author,
-              meta: omdbDet.meta || details.meta,
-              synopsis: omdbDet.synopsis || details.synopsis,
-              genres: omdbDet.genres.length ? omdbDet.genres : details.genres,
-              credits: hasItemCredits(omdbDet.credits) ? omdbDet.credits : details.credits
-            };
-          }
-        } catch (e) {}
-      } else if (sug.tmdbId && (!details.author || !hasItemCredits(details.credits) || (!sug.isSeries && !details.saga))) {
+      if (sug.tmdbId && (!details.author || !hasItemCredits(details.credits) || (!sug.isSeries && !details.saga) || !details.imdbId)) {
         try {
           const tmdbDet = sug.isSeries
             ? await fetchTmdbSeriesDetailsById(sug.tmdbId, sug.lang || state.apiConfig.movieLang)
@@ -5440,7 +6160,27 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               genres: tmdbDet.genres.length ? tmdbDet.genres : details.genres,
               saga: tmdbDet.saga || details.saga,
               sagaOrder: tmdbDet.sagaOrder || details.sagaOrder,
-              credits: hasItemCredits(tmdbDet.credits) ? tmdbDet.credits : details.credits
+              credits: hasItemCredits(tmdbDet.credits) ? tmdbDet.credits : details.credits,
+              imdbId: tmdbDet.imdbId || details.imdbId,
+              tmdbId: tmdbDet.tmdbId || details.tmdbId,
+              coverUrl: tmdbDet.coverUrl || details.coverUrl
+            };
+          }
+        } catch (e) {}
+      } else if (sug.imdbId && (!details.author || !hasItemCredits(details.credits))) {
+        try {
+          const omdbDet = await fetchOmdbDetailsById(sug.imdbId);
+          if (omdbDet) {
+            details = {
+              ...details,
+              title: omdbDet.title || details.title,
+              author: omdbDet.author || details.author,
+              meta: omdbDet.meta || details.meta,
+              synopsis: omdbDet.synopsis || details.synopsis,
+              genres: omdbDet.genres.length ? omdbDet.genres : details.genres,
+              credits: hasItemCredits(omdbDet.credits) ? omdbDet.credits : details.credits,
+              imdbId: omdbDet.imdbId || details.imdbId,
+              coverUrl: omdbDet.coverUrl || details.coverUrl
             };
           }
         } catch (e) {}
@@ -5484,11 +6224,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     async function selectCoverSuggestionByIndex(idx) {
       const sug = lastCoverSuggestions[idx];
       if (!sug) return;
-      document.getElementById('item-cover-url').value = sug.url;
-      onManualCoverInput();
+      if (sug.url) {
+        document.getElementById('item-cover-url').value = sug.url;
+        onManualCoverInput();
+      }
+      if (sug.imdbId) modalDraftImdbId = String(sug.imdbId).trim();
+      if (sug.tmdbId) modalDraftTmdbId = String(sug.tmdbId).trim();
 
       const autoFillChecked = document.getElementById('cover-autofill-meta')?.checked;
-      if (!autoFillChecked) return;
+      if (!autoFillChecked) {
+        if (!sug.url && (sug.imdbId || sug.tmdbId)) {
+          showToast('Obra vinculada por ID (sin póster todavía)');
+        }
+        return;
+      }
 
       const statusEl = document.getElementById('cover-search-status');
       const needsFetch = !sug._resolvedDetails && (
@@ -5505,6 +6254,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const details = await resolveSuggestionDetails(sug);
       if (!details) return;
+      if (details.imdbId) modalDraftImdbId = String(details.imdbId).trim();
+      if (details.tmdbId) modalDraftTmdbId = String(details.tmdbId).trim();
+      if (!document.getElementById('item-cover-url').value.trim() && details.coverUrl) {
+        document.getElementById('item-cover-url').value = details.coverUrl;
+        onManualCoverInput();
+      }
 
       const titleInput = document.getElementById('item-title');
       const authorInput = document.getElementById('item-author');
@@ -5791,18 +6546,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           const data = await tmdbFetchJson(`/find/${encodeURIComponent(query)}?external_source=imdb_id&language=${l}`, tmdbKey);
           const list = isSeries ? ((data && data.tv_results) || []) : ((data && data.movie_results) || []);
           list.forEach(m => {
-            if (!m.poster_path) return;
             if (!topId) {
               topId = m.id;
               topMeta = m;
             }
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
-              url: `https://image.tmdb.org/t/p/w500${m.poster_path}`,
+              url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
               label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || query,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
               tmdbId: m.id,
+              imdbId: query.trim(),
               isSeries,
               lang: l,
               synopsis: truncateText(m.overview || '', 300)
@@ -5813,14 +6568,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           const data = await tmdbFetchJson(`${endpoint}?query=${encodeURIComponent(query)}&include_adult=false&language=${l}&page=1`, tmdbKey);
           const list = (data && data.results) || [];
           list.slice(0, 8).forEach(m => {
-            if (!m.poster_path) return;
             if (!topId) {
               topId = m.id;
               topMeta = m;
             }
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
-              url: `https://image.tmdb.org/t/p/w500${m.poster_path}`,
+              url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
               label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || query,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
@@ -5886,17 +6640,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const list = isImdbId ? [data] : (data.Search || []);
       return list
-        .filter(m => m.Poster && m.Poster !== 'N/A')
+        .filter(m => m && (m.Title || m.imdbID))
         .map(m => {
           const director = cleanOmdbVal(m.Director) || (isSeries ? cleanOmdbVal(m.Writer) : '');
           const plot = cleanOmdbVal(m.Plot);
           const genre = cleanOmdbVal(m.Genre);
+          const posterUrl = (m.Poster && m.Poster !== 'N/A') ? m.Poster.replace(/_SX300\./i, '_SX600.') : '';
           return {
-            url: m.Poster.replace(/_SX300\./i, '_SX600.'),
+            url: posterUrl,
             label: m.Title || query,
             sub: [director, cleanOmdbVal(m.Year)].filter(Boolean).join(' · '),
             source: 'OMDb (IMDb)',
-            imdbId: cleanOmdbVal(m.imdbID),
+            imdbId: cleanOmdbVal(m.imdbID) || (isImdbId ? query.trim() : ''),
             isSeries,
             author: director,
             meta: director || plot ? buildOmdbMeta(m) : '',
@@ -5997,8 +6752,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function dedupeCovers(results, limit = 8) {
       const seen = new Set();
       return results.filter(r => {
-        if (!r || !r.url || seen.has(r.url)) return false;
-        seen.add(r.url);
+        if (!r || !(r.url || r.imdbId || r.tmdbId)) return false;
+        const key = r.url || (r.imdbId ? 'imdb:' + r.imdbId : 'tmdb:' + r.tmdbId);
+        if (seen.has(key)) return false;
+        seen.add(key);
         return true;
       }).slice(0, limit);
     }
@@ -6043,16 +6800,31 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         } else {
           statusEl.textContent = `Selecciona una opción (${unique.length} encontradas)${warnText}:`;
           const currentUrl = document.getElementById('item-cover-url').value.trim();
+          const placeholderIcon = getTypeIcon(type);
           gridEl.innerHTML = unique.map((r, idx) => {
-            const isSel = r.url === currentUrl;
-            const fullTip = [r.label, r.sub, r.source].filter(Boolean).join(' — ');
+            const isSel = r.url
+              ? r.url === currentUrl
+              : Boolean((r.imdbId && r.imdbId === modalDraftImdbId) || (r.tmdbId && String(r.tmdbId) === String(modalDraftTmdbId)));
+            const fullTip = [r.label, r.sub, r.source, !r.url ? 'Sin póster (vincula ficha por ID)' : ''].filter(Boolean).join(' — ');
             return `
-              <button type="button" data-url="${escapeAttr(r.url)}" onclick="selectCoverSuggestionByIndex(${idx})"
+              <button type="button" data-url="${escapeAttr(r.url || '')}" onclick="selectCoverSuggestionByIndex(${idx})"
                 title="${escapeAttr(fullTip)}"
                 class="cover-suggestion-btn group/sug flex flex-col rounded-xl overflow-hidden border-2 transition-all bg-surface text-left ${isSel ? 'border-ambermuted ring-2 ring-ambermuted/50' : 'border-white/10 hover:border-ambermuted/60'}">
                 <div class="relative w-full aspect-[2/3] shrink-0 bg-obsidian overflow-hidden">
-                  <img src="${escapeAttr(r.url)}" alt="${escapeAttr(r.label)}" loading="lazy" class="w-full h-full object-cover group-hover/sug:scale-105 transition-transform duration-300"
-                    onerror="this.closest('button').style.display='none'">
+                  ${r.url ? `
+                    <img src="${escapeAttr(r.url)}" alt="${escapeAttr(r.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover/sug:scale-105 transition-transform duration-300"
+                      onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                    <div class="hidden w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-gradient-to-br from-surface to-obsidian text-muted">
+                      <i data-lucide="${placeholderIcon}" class="w-5 h-5 text-ambermuted/75 mb-1.5"></i>
+                      <span class="text-[10px] font-medium text-cream/80">Sin póster</span>
+                    </div>
+                  ` : `
+                    <div class="w-full h-full flex flex-col items-center justify-center p-2.5 text-center bg-gradient-to-br from-surface to-obsidian text-muted">
+                      <i data-lucide="${placeholderIcon}" class="w-6 h-6 text-ambermuted/80 mb-1.5"></i>
+                      <span class="text-[10px] font-medium text-cream/85">Sin póster</span>
+                      <span class="text-[9px] text-ambermuted/80 mt-0.5">Vincular ficha</span>
+                    </div>
+                  `}
                   <span class="absolute top-1 left-1 text-[9px] font-medium px-1.5 py-0.5 rounded bg-obsidian/80 backdrop-blur-sm text-cream/90 border border-white/10 leading-none">
                     ${escapeHTML(r.source)}
                   </span>
@@ -6065,6 +6837,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             `;
           }).join('');
           gridEl.classList.remove('hidden');
+          lucide.createIcons();
         }
       } catch (err) {
         statusEl.textContent = 'No se pudo conectar para buscar portadas. Revisa tu conexión o pega una URL manual.';
@@ -6101,22 +6874,44 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         }
 
         try {
-          const { results } = item.type === 'Libro'
-            ? await fetchBookCovers(item.title, item.author)
-            : await fetchMoviePosters(item.title, item.author, '', state.apiConfig.movieLang || 'en-US', item.type === 'Serie');
-          const best = dedupeCovers(results, 1)[0];
-          if (best && best.url) {
-            item.coverUrl = best.url;
-            if (!item.meta || !item.synopsis || !item.author || ((item.type === 'Película' || item.type === 'Serie') && !hasItemCredits(item.credits))) {
-              const det = await resolveSuggestionDetails(best);
-              if (det) {
-                if (!item.author && det.author) item.author = det.author;
-                if (!item.meta && det.meta) item.meta = det.meta;
-                if (!item.synopsis && det.synopsis) item.synopsis = det.synopsis;
-                if (!hasItemCredits(item.credits) && det.credits && hasItemCredits(det.credits)) {
-                  item.credits = normalizeCreditsModel(det.credits);
-                }
+          let best = null;
+          let det = null;
+          const lang = state.apiConfig.movieLang || 'en-US';
+          const hasTmdb = Boolean((state.apiConfig.tmdbKey || '').trim());
+
+          if (item.type !== 'Libro' && item.tmdbId && hasTmdb) {
+            det = item.type === 'Serie'
+              ? await fetchTmdbSeriesDetailsById(item.tmdbId, lang)
+              : await fetchTmdbDetailsById(item.tmdbId, lang);
+          }
+
+          if (!det || !det.coverUrl) {
+            const idQuery = item.type !== 'Libro' && item.imdbId ? item.imdbId : '';
+            const { results } = item.type === 'Libro'
+              ? await fetchBookCovers(item.title, item.author)
+              : await fetchMoviePosters(item.title, item.author, idQuery, lang, item.type === 'Serie');
+            best = dedupeCovers(results, 1)[0];
+          }
+
+          const resolvedCover = (det && det.coverUrl) || (best && best.url) || '';
+          if (resolvedCover) {
+            item.coverUrl = resolvedCover;
+            if (!det && best && (!item.meta || !item.synopsis || !item.author || ((item.type === 'Película' || item.type === 'Serie') && !hasItemCredits(item.credits)))) {
+              det = await resolveSuggestionDetails(best);
+            }
+            if (det) {
+              if (!item.author && det.author) item.author = det.author;
+              if (!item.meta && det.meta) item.meta = det.meta;
+              if (!item.synopsis && det.synopsis) item.synopsis = det.synopsis;
+              if (!hasItemCredits(item.credits) && det.credits && hasItemCredits(det.credits)) {
+                item.credits = normalizeCreditsModel(det.credits);
               }
+              if (!item.imdbId && det.imdbId) item.imdbId = String(det.imdbId).trim();
+              if (!item.tmdbId && det.tmdbId) item.tmdbId = String(det.tmdbId).trim();
+            }
+            if (best) {
+              if (!item.imdbId && best.imdbId) item.imdbId = String(best.imdbId).trim();
+              if (!item.tmdbId && best.tmdbId) item.tmdbId = String(best.tmdbId).trim();
             }
             item.updatedAt = Date.now();
             found++;
@@ -6302,15 +7097,23 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     let modalDraftCredits = null;
+    let modalDraftImdbId = '';
+    let modalDraftTmdbId = '';
 
-    function openItemModal(id = null) {
+    function openItemModal(id = null, prefill = null) {
       closeMobileDimPicker();
       const existingItem = id ? state.items.find(i => i.id === id) : null;
       modalDraftCredits = existingItem && hasItemCredits(existingItem.credits)
         ? JSON.parse(JSON.stringify(normalizeCreditsModel(existingItem.credits)))
         : null;
+      modalDraftImdbId = existingItem
+        ? String(existingItem.imdbId || '').trim()
+        : (prefill && prefill.imdbId ? String(prefill.imdbId).trim() : '');
+      modalDraftTmdbId = existingItem
+        ? String(existingItem.tmdbId || '').trim()
+        : (prefill && prefill.tmdbId ? String(prefill.tmdbId).trim() : '');
       const activeType = getActiveType();
-      const targetType = existingItem ? existingItem.type : activeType;
+      const targetType = existingItem ? existingItem.type : ((prefill && prefill.type) || activeType);
       populateSectorSelects(targetType);
       populateSagaDatalist();
       const form = document.getElementById('item-form');
@@ -6318,7 +7121,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       document.getElementById('item-id').value = id || '';
       document.getElementById('modal-title').textContent = id
         ? 'Editar obra'
-        : `Añadir ${activeType.toLowerCase()}`;
+        : `Añadir ${targetType.toLowerCase()}`;
       document.getElementById('cover-suggestions-grid').classList.add('hidden');
       document.getElementById('cover-suggestions-grid').innerHTML = '';
       document.getElementById('cover-search-status').classList.add('hidden');
@@ -6361,23 +7164,59 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         updateCoverModalUI();
         updateCoverPreview(existingItem.coverUrl || '');
       } else {
-        // Preseleccionar automáticamente el tipo según la dimensión activa
-        document.getElementById('item-type').value = activeType;
-        document.getElementById('item-saga').value = '';
-        document.getElementById('item-saga-order').value = '';
+        // Preseleccionar tipo (desde prefill o dimensión activa)
+        document.getElementById('item-type').value = targetType;
+        document.getElementById('item-title').value = (prefill && prefill.title) || '';
+        document.getElementById('item-author').value = (prefill && prefill.author) || '';
+        document.getElementById('item-saga').value = (prefill && prefill.saga) || '';
+        document.getElementById('item-saga-order').value = (prefill && prefill.sagaOrder) || '';
         const seasonEl = document.getElementById('item-season');
         const episodeEl = document.getElementById('item-episode');
         if (seasonEl) seasonEl.value = '';
         if (episodeEl) episodeEl.value = '';
         document.getElementById('item-safeplace').checked = false;
         modalSelectedTags = [];
-        document.getElementById('item-meta').value = '';
-        document.getElementById('item-synopsis').value = '';
-        document.getElementById('item-cover-url').value = '';
+        document.getElementById('item-meta').value = (prefill && prefill.meta) || '';
+        document.getElementById('item-synopsis').value = (prefill && prefill.synopsis) || '';
+        document.getElementById('item-cover-url').value = (prefill && prefill.coverUrl) || '';
         const statusActiveOpt = document.getElementById('item-status-active-opt');
-        if (statusActiveOpt) statusActiveOpt.textContent = getStatusLabel('En curso', activeType);
+        if (statusActiveOpt) statusActiveOpt.textContent = getStatusLabel('En curso', targetType);
         updateCoverModalUI();
-        updateCoverPreview('');
+        updateCoverPreview((prefill && prefill.coverUrl) || '');
+
+        // Si viene pre-rellenado desde la Ficha de Persona con tmdbId, enriquecer en segundo plano
+        if (prefill && prefill.tmdbId && (state.apiConfig.tmdbKey || '').trim() && targetType !== 'Libro') {
+          const capturedTmdbId = String(prefill.tmdbId).trim();
+          const lang = state.apiConfig.movieLang || 'en-US';
+          const fetchFn = targetType === 'Serie'
+            ? fetchTmdbSeriesDetailsById(capturedTmdbId, lang)
+            : fetchTmdbDetailsById(capturedTmdbId, lang);
+          fetchFn.then(det => {
+            if (!det || modalDraftTmdbId !== capturedTmdbId || !isModalOpen('item-modal')) return;
+            if (det.imdbId) modalDraftImdbId = String(det.imdbId).trim();
+            if (det.author && !document.getElementById('item-author').value.trim()) {
+              document.getElementById('item-author').value = det.author;
+            }
+            if (det.meta) document.getElementById('item-meta').value = det.meta;
+            if (det.synopsis) document.getElementById('item-synopsis').value = det.synopsis;
+            if (det.saga && !document.getElementById('item-saga').value.trim()) {
+              document.getElementById('item-saga').value = det.saga;
+              if (det.sagaOrder) document.getElementById('item-saga-order').value = String(det.sagaOrder);
+            }
+            if (det.credits && hasItemCredits(det.credits)) {
+              modalDraftCredits = normalizeCreditsModel(det.credits);
+            }
+            const inferredSector = inferBestSector(det, targetType);
+            const sectorSel = document.getElementById('item-sector');
+            if (inferredSector && sectorSel && getSectorsForType(targetType).includes(inferredSector)) {
+              sectorSel.value = inferredSector;
+            }
+            if (modalSelectedTags.length === 0 && det.genres && det.genres.length) {
+              det.genres.slice(0, 4).forEach(g => addTagToModal(g, false));
+              renderModalTagsUI();
+            }
+          }).catch(() => {});
+        }
       }
 
       const tagInput = document.getElementById('tag-new-input');
@@ -6385,6 +7224,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderModalTagsUI();
 
       document.getElementById('item-modal').classList.remove('hidden');
+      const formEl = document.getElementById('item-form');
+      if (formEl) {
+        formEl.scrollTop = 0;
+        requestAnimationFrame(() => { formEl.scrollTop = 0; });
+      }
       lucide.createIcons();
     }
 
@@ -6418,6 +7262,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const data = normalizeItemModel({
         id: id || Date.now().toString(),
+        imdbId: modalDraftImdbId || (existingItem ? (existingItem.imdbId || '') : ''),
+        tmdbId: modalDraftTmdbId || (existingItem ? (existingItem.tmdbId || '') : ''),
         title: document.getElementById('item-title').value.trim(),
         author: document.getElementById('item-author').value.trim(),
         type: itemTypeVal,
@@ -6469,6 +7315,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderHome();
       renderLibrary();
       if (!document.getElementById('view-detail').classList.contains('hidden')) renderDetailView();
+      if (!document.getElementById('view-person').classList.contains('hidden')) renderPersonView();
     }
 
     let lastDeletedSnapshot = null;
@@ -6562,6 +7409,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderLibrary({ skipIcons: true });
       if (!document.getElementById('view-detail').classList.contains('hidden')) {
         renderDetailView({ skipIcons: true });
+      }
+      if (!document.getElementById('view-person').classList.contains('hidden')) {
+        renderPersonView({ skipIcons: true });
       }
       lucide.createIcons();
     }
@@ -7729,13 +8579,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           return;
         }
 
-        if (state.currentView === 'detail') {
-          const detailEl = document.getElementById('view-detail');
+        if (state.currentView === 'detail' || state.currentView === 'person') {
+          const panelId = state.currentView === 'person' ? 'view-person' : 'view-detail';
+          const detailEl = document.getElementById(panelId);
           if (!detailEl || detailEl.classList.contains('hidden')) {
             tracking = false;
             return;
           }
-          gestureMode = 'detail';
+          gestureMode = state.currentView; // 'detail' | 'person'
           viewportWidth = detailEl.clientWidth || window.innerWidth || 375;
           currentDetailPx = 0;
         } else if (state.currentView === 'home' || state.currentView === 'library') {
@@ -7786,7 +8637,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
           if (dx > 6 && dx > Math.abs(dy) * 1.15) {
             lockedAxis = 'x';
-            const detailEl = document.getElementById('view-detail');
+            const panelId = gestureMode === 'person' ? 'view-person' : 'view-detail';
+            const detailEl = document.getElementById(panelId);
             if (detailEl) {
               detailEl.classList.add('detail-swiping');
               detailEl.style.animation = 'none';
@@ -7800,14 +8652,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
         }
 
-        if (lockedAxis === 'x' && gestureMode === 'detail') {
+        if (lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person')) {
           e.preventDefault();
           currentDetailPx = dx > 0 ? Math.min(viewportWidth, dx) : 0;
           if (rafId === null) {
+            const activeMode = gestureMode;
             rafId = requestAnimationFrame(() => {
               rafId = null;
-              if (!tracking || gestureMode !== 'detail') return;
-              const detailEl = document.getElementById('view-detail');
+              if (!tracking || gestureMode !== activeMode) return;
+              const panelId = activeMode === 'person' ? 'view-person' : 'view-detail';
+              const detailEl = document.getElementById(panelId);
               if (detailEl) {
                 detailEl.style.animation = 'none';
                 detailEl.style.transition = 'none';
@@ -7848,9 +8702,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           return;
         }
 
-        // Volver atrás en la Ficha (#view-detail) deslizando únicamente #view-detail
-        if (mode === 'detail' && axis === 'x') {
-          const detailEl = document.getElementById('view-detail');
+        // Volver atrás en la Ficha (#view-detail) o Persona (#view-person)
+        if ((mode === 'detail' || mode === 'person') && axis === 'x') {
+          const panelId = mode === 'person' ? 'view-person' : 'view-detail';
+          const detailEl = document.getElementById(panelId);
           if (!detailEl) return;
 
           if (hasAnyModalOpen()) {
@@ -7877,7 +8732,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             settleTimer = setTimeout(() => {
               resetDetailStyles(detailEl);
               isAnimating = false;
-              switchView(targetView);
+              if (mode === 'person') closePersonView();
+              else switchView(targetView);
             }, 270);
           } else {
             animateDetailSpringBack(detailEl);
@@ -7888,11 +8744,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       document.addEventListener('touchend', finishGesture, { passive: true });
       document.addEventListener('touchcancel', () => {
         cancelPendingFrame();
-        if (tracking && lockedAxis === 'x' && gestureMode === 'detail') {
+        if (tracking && lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person')) {
+          const panelId = gestureMode === 'person' ? 'view-person' : 'view-detail';
           tracking = false;
           lockedAxis = null;
           gestureMode = null;
-          animateDetailSpringBack(document.getElementById('view-detail'));
+          animateDetailSpringBack(document.getElementById(panelId));
           return;
         }
         tracking = false;
@@ -7936,12 +8793,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
     function filterByPersonFromStats(name, dim) {
       closeStatsModal();
-      if (dim && state.dimension !== dim) {
-        state.dimension = normalizeDimensionKey(dim);
-        try { localStorage.setItem(DIM_STORAGE_KEY, state.dimension); } catch (e) {}
-        applyDimensionUI(false);
-      }
-      filterByPerson(name);
+      const role = dim === 'Cine' ? 'director' : (dim === 'Literatura' ? 'author' : 'all');
+      openPersonView(name, role);
     }
 
     function renderStatsModal() {
@@ -8173,6 +9026,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (isModalOpen('item-modal')) {
             e.preventDefault();
             closeItemModal();
+            return;
+          }
+          if (state.currentView === 'person') {
+            e.preventDefault();
+            closePersonView();
             return;
           }
           if (state.currentView === 'detail') {
