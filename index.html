@@ -395,6 +395,10 @@
       content-visibility: auto;
       contain-intrinsic-size: auto 230px;
     }
+    #library-grid.poster-grid > article {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 200px;
+    }
     #view-detail,
     #view-person {
       position: relative;
@@ -974,6 +978,11 @@
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
+
+          <button type="button" id="btn-toggle-library-view" onclick="toggleLibraryViewMode()" title="Cambiar vista (Tarjetas / Pósters)" aria-label="Cambiar vista (Tarjetas / Pósters)"
+            class="inline-flex items-center justify-center p-2 sm:px-3 sm:py-2 rounded-full text-xs font-medium bg-charcoal border border-white/10 text-muted hover:text-cream hover:border-ambermuted/40 transition-colors shrink-0">
+            <i id="library-view-mode-icon" data-lucide="grid-3x3" class="w-4 h-4 text-ambermuted"></i>
+          </button>
 
           <button type="button" id="btn-toggle-library-filters" onclick="toggleLibraryFilters()" aria-expanded="false" aria-controls="library-filters-collapse"
             class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 rounded-full text-xs font-medium bg-charcoal border border-white/10 text-muted hover:text-cream hover:border-ambermuted/40 transition-colors shrink-0">
@@ -1617,7 +1626,17 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
-        <div class="mt-3">
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center bg-obsidian p-0.5 rounded-full border border-white/10" role="tablist" aria-label="Vista de estadísticas">
+            <button type="button" id="stats-tab-summary" onclick="setStatsModalTab('summary')"
+              class="px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian whitespace-nowrap text-center">
+              Resumen
+            </button>
+            <button type="button" id="stats-tab-diary" onclick="setStatsModalTab('diary')"
+              class="px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-medium transition-all text-muted hover:text-cream whitespace-nowrap text-center">
+              Diario
+            </button>
+          </div>
           <div class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center bg-obsidian p-0.5 rounded-full border border-white/10" role="tablist" aria-label="Ámbito de estadísticas">
             <button type="button" id="stats-scope-dim" onclick="setStatsModalScope('dimension')"
               class="px-3 py-1.5 sm:py-1 rounded-full text-[11px] font-semibold transition-all bg-ambermuted text-obsidian whitespace-nowrap text-center">
@@ -1813,6 +1832,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
     const STORAGE_KEY = 'nexo_cultural_data_v1';
     const DIM_STORAGE_KEY = 'nexo_cultural_dimension_v1';
+    const LIB_VIEW_STORAGE_KEY = 'nexo_cultural_lib_view_v1';
     const API_CONFIG_KEY = 'nexo_cultural_api_config_v1';
     const AFFINITY_STORAGE_KEY = 'nexo_cultural_affinity_v1';
     const SUPABASE_CONFIG_KEY = 'nexo_cultural_supabase_v1';
@@ -1823,10 +1843,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       sectors: cloneDefaultSectors(),
       items: [...DEFAULT_ITEMS],
       deletedIds: {}, // { [itemId]: deletedAtTimestamp }
-      dimension: 'Literatura', // 'Literatura' | 'Cine'
+      dimension: 'Literatura', // 'Literatura' | 'Cine' | 'Series'
+      libraryViewMode: 'cards', // 'cards' | 'posters'
       recommenderMode: 'for_you', // 'for_you' | 'thread' | 'fresh' | 'forgotten' | 'refugio'
       recSeed: Math.random(),
       detailItemId: null,
+      detailReturnToPerson: false,
       previousView: 'library',
       currentView: 'home',
       savedScrollY: { home: 0, library: 0 },
@@ -2151,6 +2173,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (DIMENSIONS_ORDER.includes(savedDim)) {
           state.dimension = savedDim;
         }
+        const savedLibView = localStorage.getItem(LIB_VIEW_STORAGE_KEY);
+        if (savedLibView === 'cards' || savedLibView === 'posters') {
+          state.libraryViewMode = savedLibView;
+        }
         const savedAffinity = localStorage.getItem(AFFINITY_STORAGE_KEY);
         if (savedAffinity) {
           state.userAffinity = normalizeAffinity(JSON.parse(savedAffinity));
@@ -2238,7 +2264,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
     }
 
-    function applyDimensionUI(animate = false, triggerEl = null) {
+    function applyDimensionUI(animate = false, triggerEl = null, options = {}) {
       const dim = normalizeDimensionKey(state.dimension);
       const isLit = dim === 'Literatura';
       const isCine = dim === 'Cine';
@@ -2300,9 +2326,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         populateSectorSelects();
         renderHome({ skipIcons: true });
         renderLibrary({ skipIcons: true });
+        const personEl = document.getElementById('view-person');
+        if (!options.skipPersonReset && personEl && !personEl.classList.contains('hidden')) {
+          state.detailReturnToPerson = false;
+          switchView(state.previousView === 'home' ? 'home' : 'library', null, { resetScroll: true });
+        }
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           const curItem = state.items.find(i => i.id === state.detailItemId);
           if (!curItem || curItem.type !== getActiveType()) {
+            state.detailReturnToPerson = false;
             switchView(state.previousView === 'home' ? 'home' : 'library', null, { animate: false });
           } else {
             renderDetailView({ skipIcons: true });
@@ -2653,6 +2685,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         renderPersonView();
         window.scrollTo(0, 0);
       } else {
+        state.detailReturnToPerson = false;
         if (detailEl) detailEl.classList.add('hidden');
         if (personEl) personEl.classList.add('hidden');
         if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
@@ -2686,7 +2719,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function openItemDetail(id) {
       const target = state.items.find(i => i.id === id);
       if (!target) return;
-      if (state.currentView === 'home' || state.currentView === 'library') {
+      if (state.currentView === 'person') {
+        state.detailReturnToPerson = true;
+      } else if (state.currentView === 'home' || state.currentView === 'library') {
+        state.detailReturnToPerson = false;
         state.previousView = state.currentView;
         if (!state.savedScrollY) state.savedScrollY = { home: 0, library: 0 };
         state.savedScrollY[state.currentView] = window.scrollY || window.pageYOffset || 0;
@@ -2696,10 +2732,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (state.dimension !== targetDim) {
         state.dimension = targetDim;
         try { localStorage.setItem(DIM_STORAGE_KEY, targetDim); } catch (e) {}
-        applyDimensionUI(false);
+        applyDimensionUI(false, null, { skipPersonReset: true });
       }
       switchView('detail');
       window.scrollTo(0, 0);
+    }
+
+    function closeDetailView() {
+      if (state.detailReturnToPerson && personViewState && personViewState.name) {
+        state.detailReturnToPerson = false;
+        switchView('person');
+        return;
+      }
+      state.detailReturnToPerson = false;
+      switchView(state.previousView === 'home' ? 'home' : 'library');
     }
 
     function parseMetaBadges(metaStr) {
@@ -3125,7 +3171,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         return;
       }
 
-      const backLabel = state.previousView === 'home' ? 'Inicio' : 'Biblioteca';
+      const backLabel = (state.detailReturnToPerson && personViewState && personViewState.name)
+        ? personViewState.name
+        : (state.previousView === 'home' ? 'Inicio' : 'Biblioteca');
       const connected = getConnectedItems(item);
       const metaBadges = parseMetaBadges(item.meta);
       const reviews = getItemReviews(item);
@@ -3151,7 +3199,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       container.innerHTML = `
         <!-- Barra superior minimalista en una sola línea -->
         <div class="flex items-center justify-between flex-nowrap gap-2 border-b border-white/5 pb-4">
-          <button onclick="switchView('${state.previousView || 'library'}')" title="Volver a ${backLabel}" aria-label="Volver a ${backLabel}"
+          <button onclick="closeDetailView()" title="Volver a ${escapeAttr(backLabel)}" aria-label="Volver a ${escapeAttr(backLabel)}"
             class="p-2 rounded-full bg-surface/70 hover:bg-surface border border-white/10 text-ambermuted hover:text-cream transition-colors shrink-0">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
           </button>
@@ -3452,6 +3500,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     let personViewState = {
       name: '',
       role: 'all', // 'all' | 'actor' | 'director' | 'writer' | 'crew' | 'author'
+      mediaFilter: 'all', // 'all' | 'movie' | 'tv'
       sort: 'popularity', // 'popularity' | 'newest' | 'oldest' | 'watched'
       bioExpanded: false,
       returnView: 'library', // 'home' | 'library' | 'detail'
@@ -3619,9 +3668,22 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         }
       };
 
-      const normalizeCredit = (raw, roleNote) => {
+      const excludedTvGenreIds = new Set([10767, 10763, 10764]); // Talk, News, Reality
+      const selfCharacterRe = /^(self|himself|herself|guest|host|presenter|narrator|archive footage)\b/i;
+      const selfParenRe = /\((self|archive footage)\)/i;
+
+      const normalizeCredit = (raw, roleNote, isCast = false) => {
         if (!raw || (raw.media_type !== 'movie' && raw.media_type !== 'tv')) return null;
         const isTv = raw.media_type === 'tv';
+        if (isTv && Array.isArray(raw.genre_ids) && raw.genre_ids.some(gid => excludedTvGenreIds.has(Number(gid)))) {
+          return null;
+        }
+        if (isCast) {
+          const ch = String(raw.character || '').trim();
+          if (ch && (selfCharacterRe.test(ch) || selfParenRe.test(ch))) {
+            return null;
+          }
+        }
         const dateStr = isTv ? (raw.first_air_date || '') : (raw.release_date || '');
         const title = (isTv ? (raw.name || raw.original_name) : (raw.title || raw.original_title)) || '';
         if (!title) return null;
@@ -3649,7 +3711,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const writingJobs = new Set(['Screenplay', 'Writer', 'Story', 'Teleplay', 'Novel', 'Characters']);
 
       rawCast.forEach(c => {
-        const entry = normalizeCredit(c, c.character || 'Reparto');
+        const entry = normalizeCredit(c, c.character || 'Reparto', true);
         if (!entry) return;
         addToBucket('actor', entry);
         addToBucket('all', entry);
@@ -3658,7 +3720,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       rawCrew.forEach(c => {
         const job = String(c.job || '').trim();
         const dept = String(c.department || '').trim();
-        const entry = normalizeCredit(c, translateCreditJob(job) || translateCreditDepartment(dept));
+        const entry = normalizeCredit(c, translateCreditJob(job) || translateCreditDepartment(dept), false);
         if (!entry) return;
         if (job === 'Director') {
           addToBucket('director', entry);
@@ -3769,6 +3831,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       personViewState.name = cleanName;
       personViewState.role = normalizedRole;
+      personViewState.mediaFilter = 'all';
       personViewState.sort = 'popularity';
       personViewState.bioExpanded = false;
       personViewState.usedTmdb = false;
@@ -3789,8 +3852,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function closePersonView() {
-      if (personViewState.returnView === 'detail' && personViewState.returnDetailId && state.items.find(i => i.id === personViewState.returnDetailId)) {
-        state.detailItemId = personViewState.returnDetailId;
+      state.detailReturnToPerson = false;
+      const returnItem = (personViewState.returnView === 'detail' && personViewState.returnDetailId)
+        ? state.items.find(i => i.id === personViewState.returnDetailId)
+        : null;
+      if (returnItem) {
+        const targetDim = getDimensionForType(returnItem.type);
+        if (state.dimension !== targetDim) {
+          state.dimension = targetDim;
+          try { localStorage.setItem(DIM_STORAGE_KEY, targetDim); } catch (e) {}
+          applyDimensionUI(false, null, { skipPersonReset: true });
+        }
+        state.detailItemId = returnItem.id;
         switchView('detail');
         return;
       }
@@ -3801,6 +3874,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function setPersonRole(role) {
       if (!['all', 'actor', 'director', 'writer', 'crew'].includes(role)) return;
       personViewState.role = role;
+      renderPersonView();
+    }
+
+    function setPersonMediaFilter(mf) {
+      personViewState.mediaFilter = ['all', 'movie', 'tv'].includes(mf) ? mf : 'all';
       renderPersonView();
     }
 
@@ -3848,9 +3926,20 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const personName = (personViewState.tmdbPerson && personViewState.tmdbPerson.name) || personViewState.name || 'Persona';
       const activeRole = personViewState.role || 'all';
-      const roleItems = personViewState.creditsByRole[activeRole] || [];
+      const allRoleItems = personViewState.creditsByRole[activeRole] || [];
 
-      // Cruzar la filmografía del rol activo con tus obras Completado en tu Nexo
+      const hasMovies = allRoleItems.some(c => c.mediaType === 'movie' || c.type === 'Película');
+      const hasSeries = allRoleItems.some(c => c.mediaType === 'tv' || c.type === 'Serie');
+      const showMediaSwitcher = hasMovies && hasSeries;
+      const effectiveMediaFilter = showMediaSwitcher ? (personViewState.mediaFilter || 'all') : 'all';
+
+      const roleItems = effectiveMediaFilter === 'all'
+        ? allRoleItems
+        : allRoleItems.filter(c => effectiveMediaFilter === 'movie'
+          ? (c.mediaType === 'movie' || c.type === 'Película')
+          : (c.mediaType === 'tv' || c.type === 'Serie'));
+
+      // Cruzar la filmografía del rol y medio activos con tus obras Completado en tu Nexo
       const matchedItems = roleItems.map(c => ({ credit: c, local: findLocalMatchForCredit(c) }));
       const totalCount = matchedItems.length;
       const watchedCount = matchedItems.filter(m => m.local && m.local.status === 'Completado').length;
@@ -3943,15 +4032,34 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             `}
           </div>
 
-          <div class="flex items-center gap-2 self-start sm:self-auto">
-            <label for="person-sort-select" class="text-[11px] uppercase tracking-wider text-muted shrink-0">Ordenar:</label>
-            <select id="person-sort-select" onchange="setPersonSort(this.value)"
-              class="bg-charcoal border border-white/10 rounded-xl px-3 py-1.5 text-xs text-cream focus:outline-none focus:border-ambermuted/60">
-              <option value="popularity" ${personViewState.sort === 'popularity' ? 'selected' : ''}>Popularidad</option>
-              <option value="newest" ${personViewState.sort === 'newest' ? 'selected' : ''}>Más recientes</option>
-              <option value="oldest" ${personViewState.sort === 'oldest' ? 'selected' : ''}>Más antiguas</option>
-              <option value="watched" ${personViewState.sort === 'watched' ? 'selected' : ''}>Solo vistas en mi Nexo</option>
-            </select>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            ${showMediaSwitcher ? `
+              <div class="inline-flex items-center bg-charcoal p-0.5 rounded-full border border-white/10" role="group" aria-label="Filtrar por tipo de medio">
+                ${[
+                  { id: 'all', label: 'Todo' },
+                  { id: 'movie', label: 'Películas' },
+                  { id: 'tv', label: 'Series' }
+                ].map(opt => {
+                  const isAct = effectiveMediaFilter === opt.id;
+                  return `
+                    <button type="button" onclick="setPersonMediaFilter('${opt.id}')"
+                      class="px-2.5 py-1 rounded-full text-[11px] transition-colors whitespace-nowrap ${isAct
+                        ? 'bg-ambermuted text-obsidian font-semibold'
+                        : 'text-muted hover:text-cream font-medium'}">${opt.label}</button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+            <div class="flex items-center gap-2">
+              <label for="person-sort-select" class="text-[11px] uppercase tracking-wider text-muted shrink-0">Ordenar:</label>
+              <select id="person-sort-select" onchange="setPersonSort(this.value)"
+                class="bg-charcoal border border-white/10 rounded-xl px-3 py-1.5 text-xs text-cream focus:outline-none focus:border-ambermuted/60">
+                <option value="popularity" ${personViewState.sort === 'popularity' ? 'selected' : ''}>Popularidad</option>
+                <option value="newest" ${personViewState.sort === 'newest' ? 'selected' : ''}>Más recientes</option>
+                <option value="oldest" ${personViewState.sort === 'oldest' ? 'selected' : ''}>Más antiguas</option>
+                <option value="watched" ${personViewState.sort === 'watched' ? 'selected' : ''}>Solo vistas en mi Nexo</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -3999,6 +4107,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                         : 'Sin biografía disponible.')}
                   </p>
                 `}
+
+                ${personViewState.tmdbPerson && personViewState.tmdbPerson.id ? `
+                  <div class="pt-0.5">
+                    <a href="https://www.themoviedb.org/person/${encodeURIComponent(personViewState.tmdbPerson.id)}" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-ambermuted transition-colors">
+                      <span>TMDB</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                ` : ''}
 
                 ${!hasTmdbKey && !personViewState.isBookAuthor ? `
                   <div class="pt-1">
@@ -5098,6 +5216,72 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderLibrary();
     }
 
+    function updateLibraryViewModeBtn() {
+      const btn = document.getElementById('btn-toggle-library-view');
+      if (!btn) return;
+      const isPosters = state.libraryViewMode === 'posters';
+      btn.setAttribute('aria-pressed', isPosters ? 'true' : 'false');
+      btn.className = isPosters
+        ? 'inline-flex items-center justify-center p-2 sm:px-3 sm:py-2 rounded-full text-xs font-medium bg-ambermuted/15 border border-ambermuted/50 text-ambermuted hover:text-cream transition-colors shrink-0'
+        : 'inline-flex items-center justify-center p-2 sm:px-3 sm:py-2 rounded-full text-xs font-medium bg-charcoal border border-white/10 text-muted hover:text-cream hover:border-ambermuted/40 transition-colors shrink-0';
+      btn.innerHTML = `<i id="library-view-mode-icon" data-lucide="${isPosters ? 'layout-grid' : 'grid-3x3'}" class="w-4 h-4 text-ambermuted"></i>`;
+    }
+
+    function toggleLibraryViewMode() {
+      state.libraryViewMode = state.libraryViewMode === 'posters' ? 'cards' : 'posters';
+      try { localStorage.setItem(LIB_VIEW_STORAGE_KEY, state.libraryViewMode); } catch (e) {}
+      libraryDirty = true;
+      renderLibrary();
+    }
+
+    function createItemPosterCardHTML(item) {
+      const hasRate = hasItemRating(item);
+      const ratingVal = hasRate ? getLatestRating(item) : null;
+      const isRef = isRefugioItem(item);
+      const isActiveSeries = item.type === 'Serie' && item.status === 'En curso';
+      const yearNum = extractFourDigitYear(item.meta);
+      const yearStr = yearNum ? String(yearNum) : '';
+      const hasBottomBar = hasRate || isActiveSeries || isRef;
+      const tip = [item.title, item.author, yearStr].filter(Boolean).join(' · ');
+
+      return `
+        <article onclick="openItemDetail('${item.id}')" title="${escapeAttr(tip)}"
+          class="group relative aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/10 hover:border-ambermuted/60 bg-surface shadow-md cursor-pointer transition-all">
+          ${buildCoverHTML(item, 'text-[11px]')}
+
+          <!-- Título y año al pasar el cursor en PC -->
+          <div class="pointer-events-none absolute inset-x-0 top-0 p-2 bg-gradient-to-b from-obsidian/90 via-obsidian/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+            <p class="text-[11px] font-medium text-cream leading-tight line-clamp-2">${escapeHTML(item.title)}</p>
+            ${yearStr ? `<p class="text-[10px] text-ambermuted mt-0.5">${escapeHTML(yearStr)}</p>` : ''}
+          </div>
+
+          <!-- Barra inferior discreta: valoración, progreso serie o SafePlace -->
+          ${hasBottomBar ? `
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-obsidian/95 via-obsidian/75 to-transparent flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1 min-w-0">
+                ${hasRate ? `
+                  <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-obsidian/85 border border-white/10 text-[10px] font-semibold text-ambermuted leading-none">
+                    <i data-lucide="star" class="w-2.5 h-2.5 fill-current shrink-0"></i>
+                    <span class="text-cream">${formatRatingNumber(ratingVal)}</span>
+                  </span>
+                ` : ''}
+                ${isActiveSeries ? `
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-obsidian/85 border border-ambermuted/40 text-[10px] font-semibold text-ambermuted leading-none truncate">
+                    ${formatSeriesProgress(item)}
+                  </span>
+                ` : ''}
+              </div>
+              ${isRef ? `
+                <span class="inline-flex items-center justify-center p-1 rounded-md bg-obsidian/85 border border-ambermuted/40 text-ambermuted shrink-0">
+                  <i data-lucide="heart" class="w-2.5 h-2.5 fill-current"></i>
+                </span>
+              ` : ''}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }
+
     function renderLibrary(options = {}) {
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
       const sector = document.getElementById('filter-sector').value;
@@ -5230,11 +5414,17 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           autoBtn.classList.remove('inline-flex');
         }
       }
+      updateLibraryViewModeBtn();
       const grid = document.getElementById('library-grid');
+      const isPosters = state.libraryViewMode === 'posters';
+      grid.className = isPosters
+        ? 'poster-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3'
+        : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5';
+
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="col-span-full text-center py-14 text-sm text-muted bg-charcoal/40 border border-dashed border-white/10 rounded-2xl">No hay ${pluralLabel} que coincidan con tus filtros.</div>`;
       } else {
-        grid.innerHTML = filtered.map(item => createItemCardHTML(item)).join('');
+        grid.innerHTML = filtered.map(item => isPosters ? createItemPosterCardHTML(item) : createItemCardHTML(item)).join('');
       }
       libraryDirty = false;
       if (!options.skipIcons) lucide.createIcons();
@@ -6559,19 +6749,26 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       return res.json();
     }
 
+    function extractImdbId(raw) {
+      const m = String(raw || '').match(/\b(tt\d{6,})\b/i);
+      return m ? m[1].toLowerCase() : '';
+    }
+
     async function fetchTmdbPosters(query, lang, isSeries = false) {
       const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
       if (!tmdbKey) return [];
 
       const langs = lang === 'both' ? ['en-US', 'es-ES'] : [lang || 'en-US'];
-      const isImdbId = /^tt\d{6,}$/i.test(query);
+      const extractedImdb = extractImdbId(query);
+      const effectiveQuery = extractedImdb || String(query || '').trim();
+      const isImdbId = Boolean(extractedImdb);
       let results = [];
       let topId = null;
       let topMeta = null;
 
       for (const l of langs) {
         if (isImdbId) {
-          const data = await tmdbFetchJson(`/find/${encodeURIComponent(query)}?external_source=imdb_id&language=${l}`, tmdbKey);
+          const data = await tmdbFetchJson(`/find/${encodeURIComponent(effectiveQuery)}?external_source=imdb_id&language=${l}`, tmdbKey);
           const list = isSeries ? ((data && data.tv_results) || []) : ((data && data.movie_results) || []);
           list.forEach(m => {
             if (!topId) {
@@ -6581,11 +6778,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
               url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
-              label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || query,
+              label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || effectiveQuery,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
               tmdbId: m.id,
-              imdbId: query.trim(),
+              imdbId: effectiveQuery,
               isSeries,
               lang: l,
               synopsis: truncateText(m.overview || '', 300)
@@ -6593,7 +6790,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           });
         } else {
           const endpoint = isSeries ? '/search/tv' : '/search/movie';
-          const data = await tmdbFetchJson(`${endpoint}?query=${encodeURIComponent(query)}&include_adult=false&language=${l}&page=1`, tmdbKey);
+          const data = await tmdbFetchJson(`${endpoint}?query=${encodeURIComponent(effectiveQuery)}&include_adult=false&language=${l}&page=1`, tmdbKey);
           const list = (data && data.results) || [];
           list.slice(0, 8).forEach(m => {
             if (!topId) {
@@ -6603,7 +6800,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
               url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
-              label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || query,
+              label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || effectiveQuery,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
               tmdbId: m.id,
@@ -6649,11 +6846,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const omdbKey = (state.apiConfig.omdbKey || '').trim();
       if (!omdbKey) return [];
 
-      const isImdbId = /^tt\d{6,}$/i.test(query);
+      const extractedImdb = extractImdbId(query);
+      const effectiveQuery = extractedImdb || String(query || '').trim();
+      const isImdbId = Boolean(extractedImdb);
       const omdbType = isSeries ? 'series' : 'movie';
       const url = isImdbId
-        ? `https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&i=${encodeURIComponent(query)}`
-        : `https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&s=${encodeURIComponent(query)}&type=${omdbType}`;
+        ? `https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&i=${encodeURIComponent(effectiveQuery)}`
+        : `https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&s=${encodeURIComponent(effectiveQuery)}&type=${omdbType}`;
 
       const res = await fetch(url);
       if (res.status === 401 || res.status === 403) {
@@ -6676,10 +6875,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           const posterUrl = (m.Poster && m.Poster !== 'N/A') ? m.Poster.replace(/_SX300\./i, '_SX600.') : '';
           return {
             url: posterUrl,
-            label: m.Title || query,
+            label: m.Title || effectiveQuery,
             sub: [director, cleanOmdbVal(m.Year)].filter(Boolean).join(' · '),
             source: 'OMDb (IMDb)',
-            imdbId: cleanOmdbVal(m.imdbID) || (isImdbId ? query.trim() : ''),
+            imdbId: cleanOmdbVal(m.imdbID) || (isImdbId ? effectiveQuery : ''),
             isSeries,
             author: director,
             meta: director || plot ? buildOmdbMeta(m) : '',
@@ -6734,7 +6933,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     async function fetchMoviePosters(title, director, customQuery = '', lang = 'en-US', isSeries = false) {
-      const searchQuery = (customQuery || title || '').trim();
+      const rawQuery = (customQuery || title || '').trim();
+      const extractedImdb = extractImdbId(rawQuery);
+      const searchQuery = extractedImdb || rawQuery;
       const warnings = [];
       let results = [];
 
@@ -6765,7 +6966,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
 
       // Respaldo sin clave con iTunes (US inglés por defecto, con respaldo ES)
-      if (results.length < 4 && !/^tt\d{6,}$/i.test(searchQuery)) {
+      if (results.length < 4 && !extractedImdb) {
         try {
           const itHits = await fetchItunesPosters(searchQuery, director, lang, isSeries);
           results = results.concat(itHits);
@@ -6791,8 +6992,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     async function searchCoverSuggestions() {
       const title = document.getElementById('item-title').value.trim();
       const author = document.getElementById('item-author').value.trim();
-      const customQuery = (document.getElementById('cover-search-query').value || '').trim();
+      const rawCustomQuery = (document.getElementById('cover-search-query').value || '').trim();
       const type = document.getElementById('item-type').value;
+      const extractedCustomImdb = type !== 'Libro' ? extractImdbId(rawCustomQuery) : '';
+      const customQuery = extractedCustomImdb || rawCustomQuery;
       const movieLang = (document.getElementById('cover-movie-lang').value || state.apiConfig.movieLang || 'en-US');
       const statusEl = document.getElementById('cover-search-status');
       const gridEl = document.getElementById('cover-suggestions-grid');
@@ -8852,7 +9055,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               resetDetailStyles(detailEl);
               isAnimating = false;
               if (mode === 'person') closePersonView();
-              else switchView(targetView);
+              else closeDetailView();
             }, 270);
           } else {
             animateDetailSpringBack(detailEl);
@@ -8881,10 +9084,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
        MODAL DE ESTADÍSTICAS TIPO LETTERBOXD (#stats-modal)
        ===================================================================== */
     let statsModalScope = 'dimension'; // 'dimension' | 'all'
+    let statsModalTab = 'summary'; // 'summary' | 'diary'
 
     function openStatsModal() {
       closeMobileDimPicker();
       statsModalScope = 'dimension';
+      statsModalTab = 'summary';
       renderStatsModal();
       document.getElementById('stats-modal').classList.remove('hidden');
       lucide.createIcons();
@@ -8898,6 +9103,137 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       statsModalScope = scope === 'all' ? 'all' : 'dimension';
       renderStatsModal();
       lucide.createIcons();
+    }
+
+    function setStatsModalTab(tab) {
+      statsModalTab = tab === 'diary' ? 'diary' : 'summary';
+      renderStatsModal();
+      lucide.createIcons();
+    }
+
+    function openItemFromStats(id) {
+      closeStatsModal();
+      openItemDetail(id);
+    }
+
+    function renderStatsDiaryHTML(pool) {
+      const entries = [];
+      const monthNames = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+
+      pool.forEach(item => {
+        const revs = Array.isArray(item.reviews) ? [...item.reviews] : [];
+        if (revs.length === 0) return;
+
+        // Orden cronológico ascendente para identificar 2.ª vuelta o más (relectura / revisionado)
+        const chronological = [...revs].sort((a, b) => {
+          const da = String(a && a.date || '');
+          const db = String(b && b.date || '');
+          if (da !== db) return da.localeCompare(db);
+          return String(a && a.id || '').localeCompare(String(b && b.id || ''));
+        });
+
+        chronological.forEach((rev, idx) => {
+          if (!rev) return;
+          const dateStr = String(rev.date || '').trim();
+          const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          const year = m ? Number(m[1]) : 0;
+          const month = m ? Number(m[2]) : 0;
+          const day = m ? Number(m[3]) : 0;
+          entries.push({
+            item,
+            rev,
+            dateStr,
+            sortKey: m ? `${m[1]}-${m[2]}-${m[3]}` : '0000-00-00',
+            groupKey: m ? `${m[1]}-${m[2]}` : 'sin-fecha',
+            groupLabel: m && month >= 1 && month <= 12 ? `${monthNames[month - 1]} ${year}` : 'Sin fecha',
+            dayLabel: m ? String(day).padStart(2, '0') : '—',
+            watchNum: idx + 1,
+            isRevisitEntry: idx >= 1
+          });
+        });
+      });
+
+      if (entries.length === 0) {
+        return `
+          <div class="bg-obsidian/55 border border-dashed border-white/10 rounded-2xl p-10 text-center space-y-2">
+            <i data-lucide="calendar-days" class="w-6 h-6 text-ambermuted/70 mx-auto"></i>
+            <p class="text-sm text-muted">Aún no tienes entradas registradas en tu Diario.</p>
+            <p class="text-xs text-muted/70">Completa o valora una obra con fecha para ver tu historial cronológico aquí.</p>
+          </div>
+        `;
+      }
+
+      entries.sort((a, b) => {
+        if (b.sortKey !== a.sortKey) return b.sortKey.localeCompare(a.sortKey);
+        return String(b.rev.id || '').localeCompare(String(a.rev.id || ''));
+      });
+
+      const groups = [];
+      const groupMap = new Map();
+      entries.forEach(entry => {
+        if (!groupMap.has(entry.groupKey)) {
+          const g = { key: entry.groupKey, label: entry.groupLabel, items: [] };
+          groupMap.set(entry.groupKey, g);
+          groups.push(g);
+        }
+        groupMap.get(entry.groupKey).items.push(entry);
+      });
+
+      return `
+        <div class="space-y-5">
+          ${groups.map(group => `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 px-1">
+                <h4 class="text-xs uppercase tracking-[0.16em] text-ambermuted font-semibold">${escapeHTML(group.label)}</h4>
+                <span class="text-[11px] text-muted">${group.items.length} ${group.items.length === 1 ? 'entrada' : 'entradas'}</span>
+              </div>
+
+              <div class="bg-obsidian/60 border border-white/10 rounded-2xl divide-y divide-white/5 overflow-hidden">
+                ${group.items.map(entry => {
+                  const it = entry.item;
+                  const rev = entry.rev;
+                  const hasRate = Number.isFinite(Number(rev.rating));
+                  const ratingVal = hasRate ? Number(rev.rating) : null;
+                  const isRef = isRefugioItem(it);
+                  return `
+                    <button type="button" onclick="openItemFromStats('${it.id}')"
+                      class="w-full flex items-center gap-3 px-3.5 py-2.5 hover:bg-surface/60 text-left transition-colors group">
+                      <div class="w-7 shrink-0 text-center">
+                        <span class="font-serif text-base text-ambermuted/90 font-semibold leading-none">${escapeHTML(entry.dayLabel)}</span>
+                      </div>
+                      <div class="w-8 h-12 aspect-[2/3] shrink-0 rounded-md overflow-hidden border border-white/10 bg-surface shadow-sm">
+                        ${buildCoverHTML(it, 'text-[7px]')}
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <p class="text-xs sm:text-sm font-medium text-cream group-hover:text-ambermuted transition-colors truncate leading-snug">${escapeHTML(it.title)}</p>
+                        <p class="text-[11px] text-muted truncate mt-0.5">
+                          ${statsModalScope === 'all' ? `${escapeHTML(it.type)} · ` : ''}${escapeHTML(it.author || it.sector || '')}
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${hasRate ? `<span class="flex items-center">${renderStarsSVG(ratingVal, 11)}</span>` : ''}
+                        ${entry.isRevisitEntry ? `
+                          <span title="${it.type === 'Libro' ? 'Relectura' : 'Revisionado'} #${entry.watchNum}" class="text-ambermuted/85">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                          </span>
+                        ` : ''}
+                        ${isRef ? `
+                          <span title="SafePlace" class="text-ambermuted">
+                            <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i>
+                          </span>
+                        ` : ''}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
     }
 
     function filterBySectorFromStats(sector, dim) {
@@ -8920,6 +9256,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const body = document.getElementById('stats-modal-body');
       const dimBtn = document.getElementById('stats-scope-dim');
       const allBtn = document.getElementById('stats-scope-all');
+      const summaryTabBtn = document.getElementById('stats-tab-summary');
+      const diaryTabBtn = document.getElementById('stats-tab-diary');
       if (!body) return;
 
       const curDim = normalizeDimensionKey(state.dimension);
@@ -8932,8 +9270,19 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (allBtn) {
         allBtn.className = statsModalScope === 'all' ? activeCls : idleCls;
       }
+      if (summaryTabBtn) {
+        summaryTabBtn.className = statsModalTab === 'summary' ? activeCls : idleCls;
+      }
+      if (diaryTabBtn) {
+        diaryTabBtn.className = statsModalTab === 'diary' ? activeCls : idleCls;
+      }
 
       const pool = statsModalScope === 'all' ? state.items : getDimensionItems();
+
+      if (statsModalTab === 'diary') {
+        body.innerHTML = renderStatsDiaryHTML(pool);
+        return;
+      }
       const completed = pool.filter(i => i.status === 'Completado');
       const currentYear = new Date().getFullYear();
 
@@ -9154,7 +9503,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
           if (state.currentView === 'detail') {
             e.preventDefault();
-            switchView(state.previousView === 'home' ? 'home' : 'library');
+            closeDetailView();
           }
           return;
         }
