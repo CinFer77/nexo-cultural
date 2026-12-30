@@ -400,16 +400,126 @@
       contain-intrinsic-size: auto 200px;
     }
     #view-detail,
-    #view-person {
+    #view-person,
+    #view-collection {
       position: relative;
       z-index: 20;
     }
     #view-detail.detail-swiping,
-    #view-person.detail-swiping {
+    #view-person.detail-swiping,
+    #view-collection.detail-swiping {
       background-color: var(--bg-body);
       box-shadow: -16px 0 36px rgba(0, 0, 0, 0.45);
       min-height: calc(100vh - 5rem);
       border-radius: 16px;
+    }
+
+    /* =====================================================================
+       EFECTOS ATMOSFÉRICOS AISLADOS PARA HERO Y CABECERA DE COLECCIÓN
+       (GPU-light: solo transform: translate3d y opacity, máx. 18 partículas)
+       ===================================================================== */
+    .moment-fx-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+    }
+    @keyframes momentFall {
+      0% { transform: translate3d(0, -12%, 0) rotate(0deg); opacity: 0; }
+      12% { opacity: var(--p-op, 0.75); }
+      88% { opacity: var(--p-op, 0.75); }
+      100% { transform: translate3d(var(--p-drift, 24px), 115%, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
+    }
+    @keyframes momentRise {
+      0% { transform: translate3d(0, 110%, 0) scale(0.8); opacity: 0; }
+      20% { opacity: var(--p-op, 0.8); }
+      85% { opacity: var(--p-op, 0.65); }
+      100% { transform: translate3d(var(--p-drift, -18px), -15%, 0) scale(1.1); opacity: 0; }
+    }
+    @keyframes momentTwinkle {
+      0%, 100% { opacity: 0.2; transform: translate3d(0, 0, 0) scale(0.85); }
+      50% { opacity: 0.95; transform: translate3d(0, 0, 0) scale(1.2); }
+    }
+    @keyframes momentPulseGlow {
+      0%, 100% { opacity: 0.35; transform: translate3d(0, 0, 0) scale(1); }
+      50% { opacity: 0.6; transform: translate3d(0, 0, 0) scale(1.06); }
+    }
+    .moment-particle {
+      position: absolute;
+      top: 0;
+      left: var(--p-left, 50%);
+      pointer-events: none;
+      animation: momentFall var(--p-dur, 9s) linear var(--p-delay, 0s) infinite;
+    }
+    .moment-particle-snow {
+      width: var(--p-size, 5px);
+      height: var(--p-size, 5px);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+    }
+    .moment-particle-leaf {
+      width: var(--p-size, 10px);
+      height: calc(var(--p-size, 10px) * 0.62);
+      border-radius: 75% 0 75% 0;
+      background: var(--p-col, #EA8C3C);
+    }
+    .moment-particle-petal {
+      width: var(--p-size, 9px);
+      height: calc(var(--p-size, 9px) * 0.65);
+      border-radius: 65% 35% 70% 30%;
+      background: var(--p-col, #F9A8D4);
+    }
+    .moment-particle-ember {
+      width: var(--p-size, 4px);
+      height: var(--p-size, 4px);
+      border-radius: 9999px;
+      background: var(--p-col, #F97316);
+      box-shadow: 0 0 8px var(--p-col, #F97316);
+      animation-name: momentRise;
+    }
+    .moment-particle-star {
+      top: var(--p-top, 20%);
+      left: var(--p-left, 50%);
+      width: var(--p-size, 3px);
+      height: var(--p-size, 3px);
+      border-radius: 9999px;
+      background: #FEF08A;
+      box-shadow: 0 0 6px rgba(250, 204, 21, 0.8);
+      animation: momentTwinkle var(--p-dur, 3.6s) ease-in-out var(--p-delay, 0s) infinite;
+    }
+    .moment-sunflare {
+      position: absolute;
+      top: -60px;
+      right: -50px;
+      width: 280px;
+      height: 280px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(251, 113, 133, 0.18) 42%, transparent 72%);
+      animation: momentPulseGlow 6s ease-in-out infinite;
+    }
+    .moment-marvel-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(225, 29, 72, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 12% 88%, rgba(239, 68, 68, 0.22) 0%, transparent 44%);
+      animation: momentPulseGlow 5.5s ease-in-out infinite;
+    }
+    .moment-web-corner {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .moment-particle,
+      .moment-sunflare,
+      .moment-marvel-glow {
+        animation: none !important;
+      }
     }
 
     /* Panel plegable de filtros en Biblioteca */
@@ -839,19 +949,15 @@
       <!-- ==========================================
            VISTA 1: INICIO & RECOMENDADOR INTELIGENTE
            ========================================== -->
-      <section id="view-home" class="space-y-10">
-      <!-- Saludo y Resumen Editorial -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/5 pb-8">
-        <div class="max-w-2xl">
-          <p id="home-eyebrow" class="text-ambermuted text-xs uppercase tracking-[0.2em] mb-2 font-medium">Tu biblioteca nocturna</p>
-          <h2 id="home-headline" class="font-serif text-3xl sm:text-4xl lg:text-5xl text-cream leading-tight">
-            Menos listas infinitas, más <span class="italic inline-block pr-1.5 lit-amber-text text-ambermuted">lecturas con sentido</span>.
-          </h2>
-          <p id="home-desc" class="text-muted mt-3 text-sm sm:text-base leading-relaxed">
-            Descubre tu próximo libro según tu momento actual, prioridad o los hilos invisibles que conectan lo que ya has leído.
-          </p>
+      <section id="view-home" class="space-y-8 sm:space-y-10">
+      <!-- Hero Cinematográfico Estacional y Especiales -->
+      <div class="space-y-4">
+        <div id="home-hero">
+          <!-- Renderizado dinámicamente por renderHomeHero() -->
         </div>
-        <div id="quick-stats" class="grid grid-cols-4 gap-2 w-full md:w-auto md:flex md:gap-6 text-sm shrink-0">
+
+        <!-- 4 Contadores Rápidos Clicables -->
+        <div id="quick-stats" class="grid grid-cols-4 gap-2 sm:gap-3 text-sm">
           <!-- Stats generadas por JS -->
         </div>
       </div>
@@ -1059,6 +1165,13 @@
          ========================================== -->
     <section id="view-person" class="hidden space-y-6">
       <!-- Renderizado dinámicamente por renderPersonView() -->
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: COLECCIÓN DE TEMPORADA / ESPECIAL
+         ========================================== -->
+    <section id="view-collection" class="hidden space-y-6">
+      <!-- Renderizado dinámicamente por renderCollectionView() -->
     </section>
     </div>
 
@@ -1436,6 +1549,29 @@
             </button>
           </div>
           <div id="settings-sectors-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Calendario de Temporadas y Especiales + Previsualizador de Temas -->
+        <div id="settings-calendar-section" class="border-t border-white/5 pt-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs uppercase tracking-wider text-ambermuted">Calendario de Temporadas y Especiales</label>
+            <span id="settings-moment-active-badge" class="text-[10px] text-muted bg-obsidian border border-white/10 px-2.5 py-0.5 rounded-full">Automático</span>
+          </div>
+
+          <div class="bg-obsidian/60 border border-white/10 rounded-xl p-3.5 space-y-2">
+            <label for="settings-moment-select" class="block text-xs text-cream/90">Previsualizar tema en Inicio</label>
+            <select id="settings-moment-select" onchange="setMomentOverride(this.value)"
+              class="w-full bg-charcoal border border-white/10 rounded-lg px-3 py-2 text-xs text-cream focus:outline-none focus:border-ambermuted">
+              <!-- Rellenado dinámicamente por renderSettingsCalendar() -->
+            </select>
+            <p class="text-[11px] text-muted leading-relaxed">
+              En <strong>Automático</strong> el Hero cambia solo según la fecha actual. Puedes elegir cualquier tema para probarlo y volver a Automático cuando quieras.
+            </p>
+          </div>
+
+          <div id="settings-calendar-list" class="space-y-1.5">
+            <!-- Calendario visual enero → diciembre renderizado por renderSettingsCalendar() -->
+          </div>
         </div>
 
         <!-- Sincronización en la nube (Supabase: PC ↔ Móvil) -->
@@ -1833,6 +1969,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     const STORAGE_KEY = 'nexo_cultural_data_v1';
     const DIM_STORAGE_KEY = 'nexo_cultural_dimension_v1';
     const LIB_VIEW_STORAGE_KEY = 'nexo_cultural_lib_view_v1';
+    const MOMENT_OVERRIDE_KEY = 'nexo_cultural_moment_override_v1';
     const API_CONFIG_KEY = 'nexo_cultural_api_config_v1';
     const AFFINITY_STORAGE_KEY = 'nexo_cultural_affinity_v1';
     const SUPABASE_CONFIG_KEY = 'nexo_cultural_supabase_v1';
@@ -1845,6 +1982,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       deletedIds: {}, // { [itemId]: deletedAtTimestamp }
       dimension: 'Literatura', // 'Literatura' | 'Cine' | 'Series'
       libraryViewMode: 'cards', // 'cards' | 'posters'
+      momentOverride: 'auto', // 'auto' | 'mix' | moment id
+      heroActiveIndex: 0,
+      collectionMomentId: null,
+      detailReturnToCollection: false,
       recommenderMode: 'for_you', // 'for_you' | 'thread' | 'fresh' | 'forgotten' | 'refugio'
       recSeed: Math.random(),
       detailItemId: null,
@@ -1874,6 +2015,851 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         realtimeActive: false
       }
     };
+
+    /* =====================================================================
+       REGISTRO CENTRAL DE TEMPORADAS Y ESPECIALES (MOMENTS_CATALOG)
+       ===================================================================== */
+    const MOMENTS_CATALOG = [
+      {
+        id: 'navidad',
+        name: 'Navidad',
+        kind: 'season',
+        tag: 'navidad',
+        startMMDD: '12-01',
+        endMMDD: '01-06',
+        dateLabel: '1 dic – 6 ene',
+        calendarOrder: 1201,
+        effect: 'snow',
+        accentColor: '#EF4444',
+        heroTint: 'linear-gradient(135deg, rgba(185,28,28,0.34) 0%, rgba(217,119,6,0.20) 55%, rgba(17,14,11,0.88) 100%)',
+        badgeStyle: 'background-color: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.55); color: #FCA5A5;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M5 17c1-6.5 5-11 11-11 1.5 0 2.6.5 3.3 1.4-2 .4-3.3 1.7-3.6 3.6H19v6H5z" fill="#DC2626"/><rect x="3.5" y="16.5" width="17" height="3.2" rx="1.6" fill="#F8FAFC"/><circle cx="19.5" cy="9.2" r="2.2" fill="#F8FAFC"/></svg>`,
+        keywords: ['christmas', 'navidad', 'santa', 'xmas', 'holiday', 'noel', 'nochebuena', 'snow', 'invierno', 'winter', 'grinch', 'home alone', 'elf', 'klaus', 'polar express', 'villancico'],
+        preferredSectors: ['Drama y Emoción', 'Animación y Mundos Visuales', 'Fantasía y Mitología', 'Clásicos y Canon']
+      },
+      {
+        id: 'invierno',
+        name: 'Invierno',
+        kind: 'season',
+        tag: 'invierno',
+        startMMDD: '01-07',
+        endMMDD: '03-19',
+        dateLabel: '7 ene – 19 mar',
+        calendarOrder: 107,
+        effect: 'snow-light',
+        accentColor: '#7DD3FC',
+        heroTint: 'linear-gradient(135deg, rgba(14,116,144,0.34) 0%, rgba(56,189,248,0.16) 55%, rgba(15,23,42,0.88) 100%)',
+        badgeStyle: 'background-color: rgba(56, 189, 248, 0.14); border-color: rgba(125, 211, 252, 0.50); color: #BAE6FD;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>`,
+        keywords: ['winter', 'invierno', 'snow', 'nieve', 'blizzard', 'arctic', 'alaska', 'siberia', 'ice', 'hielo', 'cold', 'frío', 'frozen', 'mountain', 'cabin', 'nordic'],
+        preferredSectors: ['Thriller, Crimen y Misterio', 'Misterio, Thriller y Novela Negra', 'Cine de Autor y Contemplativo', 'Filosofía y Entender el Mundo']
+      },
+      {
+        id: 'primavera',
+        name: 'Primavera',
+        kind: 'season',
+        tag: 'primavera',
+        startMMDD: '03-20',
+        endMMDD: '06-20',
+        dateLabel: '20 mar – 20 jun',
+        calendarOrder: 320,
+        effect: 'petals',
+        accentColor: '#F9A8D4',
+        heroTint: 'linear-gradient(135deg, rgba(219,39,119,0.26) 0%, rgba(52,211,153,0.18) 55%, rgba(17,14,11,0.86) 100%)',
+        badgeStyle: 'background-color: rgba(244, 114, 182, 0.15); border-color: rgba(249, 168, 212, 0.52); color: #FBCFE8;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><g fill="#F9A8D4"><ellipse cx="12" cy="6.2" rx="2.6" ry="4"/><ellipse cx="12" cy="6.2" rx="2.6" ry="4" transform="rotate(72 12 12)"/><ellipse cx="12" cy="6.2" rx="2.6" ry="4" transform="rotate(144 12 12)"/><ellipse cx="12" cy="6.2" rx="2.6" ry="4" transform="rotate(216 12 12)"/><ellipse cx="12" cy="6.2" rx="2.6" ry="4" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="2.2" fill="#FDE047"/></svg>`,
+        keywords: ['spring', 'primavera', 'cherry blossom', 'sakura', 'flower', 'flor', 'garden', 'jardín', 'coming of age', 'youth', 'bloom', 'romance', 'rebirth', 'nature'],
+        preferredSectors: ['Drama y Emoción', 'Ficción Contemporánea y Drama', 'Animación y Mundos Visuales', 'Cine de Autor y Contemplativo']
+      },
+      {
+        id: 'verano',
+        name: 'Verano',
+        kind: 'season',
+        tag: 'verano',
+        startMMDD: '06-21',
+        endMMDD: '09-20',
+        dateLabel: '21 jun – 20 sep',
+        calendarOrder: 621,
+        effect: 'sunflare',
+        accentColor: '#FBBF24',
+        heroTint: 'linear-gradient(135deg, rgba(245,158,11,0.34) 0%, rgba(251,113,133,0.22) 55%, rgba(17,14,11,0.86) 100%)',
+        badgeStyle: 'background-color: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.55); color: #FDE68A;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#FBBF24"/><g stroke="#FCD34D" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></g></svg>`,
+        keywords: ['summer', 'verano', 'beach', 'playa', 'vacation', 'vacaciones', 'island', 'isla', 'mediterranean', 'road trip', 'sun', 'heat', 'italy', 'california', 'ocean', 'surf'],
+        preferredSectors: ['Drama y Emoción', 'Comedia y Sátira', 'Ficción Contemporánea y Drama', 'Animación y Mundos Visuales']
+      },
+      {
+        id: 'otono',
+        name: 'Otoño',
+        kind: 'season',
+        tag: 'otoño',
+        startMMDD: '09-21',
+        endMMDD: '11-30',
+        ranges: [
+          { start: '09-21', end: '10-14' },
+          { start: '11-03', end: '11-30' }
+        ],
+        dateLabel: '21 sep – 14 oct · 3 – 30 nov',
+        calendarOrder: 921,
+        effect: 'leaves',
+        accentColor: '#EA8C3C',
+        heroTint: 'linear-gradient(135deg, rgba(180,83,9,0.34) 0%, rgba(194,65,12,0.22) 55%, rgba(17,14,11,0.88) 100%)',
+        badgeStyle: 'background-color: rgba(234, 140, 60, 0.16); border-color: rgba(234, 140, 60, 0.52); color: #FDBA74;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M12 2.5l2.2 4.3 4.3-1.2-1.5 4.2 3.5 2-3.4 2.1.7 3.1-4.8-1.2V21h-2v-5.2L6.2 17l.7-3.1-3.4-2.1 3.5-2-1.5-4.2 4.3 1.2L12 2.5z" fill="#EA8C3C"/></svg>`,
+        keywords: ['autumn', 'fall', 'otoño', 'dark academia', 'boarding school', 'university', 'cozy', 'rain', 'lluvia', 'fog', 'forest', 'bosque', 'thanksgiving', 'mystery', 'poetry', 'nostalgia'],
+        preferredSectors: ['Clásicos y Canon', 'Misterio, Thriller y Novela Negra', 'Cine de Autor y Contemplativo', 'Drama y Prestige TV']
+      },
+      {
+        id: 'halloween',
+        name: 'Halloween',
+        kind: 'season',
+        tag: 'halloween',
+        startMMDD: '10-15',
+        endMMDD: '11-02',
+        dateLabel: '15 oct – 2 nov',
+        calendarOrder: 1015,
+        effect: 'halloween',
+        accentColor: '#F97316',
+        heroTint: 'linear-gradient(135deg, rgba(194,65,12,0.36) 0%, rgba(107,33,168,0.26) 55%, rgba(17,14,11,0.90) 100%)',
+        badgeStyle: 'background-color: rgba(249, 115, 22, 0.16); border-color: rgba(251, 146, 60, 0.55); color: #FDBA74;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M12 4.5c.4-1.3 1.4-2 2.6-2.2" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="12" cy="13.5" rx="8.5" ry="6.8" fill="#F97316"/><path d="M7.8 11.2l2 1.8-2.4.5zM16.2 11.2l-2 1.8 2.4.5zM8.2 16c1.1 1.1 2.4 1.4 3.8 1.4s2.7-.3 3.8-1.4l-1.3.4-1.2-.8-1.3.8-1.3-.8-1.2.8z" fill="#1A0F08"/></svg>`,
+        keywords: ['halloween', 'horror', 'terror', 'ghost', 'fantasma', 'vampire', 'vampiro', 'witch', 'bruja', 'haunted', 'slasher', 'monster', 'zombie', 'supernatural', 'occult', 'gothic', 'spooky', 'scream', 'nightmare'],
+        preferredSectors: ['Thriller, Crimen y Misterio', 'Misterio, Thriller y Novela Negra', 'Fantasía y Mitología']
+      },
+      {
+        id: 'marvel',
+        name: 'Semana Marvel',
+        kind: 'event',
+        tag: 'marvel',
+        startMMDD: '05-01',
+        endMMDD: '05-07',
+        dateLabel: '1 – 7 may',
+        calendarOrder: 501,
+        effect: 'marvel',
+        accentColor: '#E11D48',
+        heroTint: 'linear-gradient(135deg, rgba(225,29,72,0.38) 0%, rgba(153,27,27,0.25) 55%, rgba(17,14,11,0.90) 100%)',
+        badgeStyle: 'background-color: rgba(225, 29, 72, 0.17); border-color: rgba(251, 113, 133, 0.55); color: #FDA4AF;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#DC2626"/><circle cx="12" cy="12" r="6.8" fill="#F8FAFC"/><circle cx="12" cy="12" r="4.5" fill="#2563EB"/><path d="M12 8.4l.95 2.15 2.35.22-1.78 1.54.54 2.29L12 13.38 9.94 14.6l.54-2.29-1.78-1.54 2.35-.22z" fill="#F8FAFC"/></svg>`,
+        keywords: ['marvel', 'avengers', 'vengadores', 'mcu', 'iron man', 'captain america', 'thor', 'x-men', 'guardians of the galaxy', 'black panther', 'doctor strange', 'daredevil', 'deadpool', 'loki', 'fantastic four', 'spider-man', 'spiderman']
+      },
+      {
+        id: 'starwars',
+        name: 'Día de Star Wars',
+        kind: 'event',
+        tag: 'starwars',
+        startMMDD: '05-04',
+        endMMDD: '05-04',
+        dateLabel: '4 may',
+        calendarOrder: 504,
+        effect: 'stars',
+        accentColor: '#FACC15',
+        heroTint: 'linear-gradient(135deg, rgba(202,138,4,0.32) 0%, rgba(30,58,138,0.30) 55%, rgba(9,9,15,0.92) 100%)',
+        badgeStyle: 'background-color: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.55); color: #FEF08A;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M12 2.5l2.1 6.2L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.3L12 2.5z" fill="#FACC15"/><path d="M4.5 19.5l4-4" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        keywords: ['star wars', 'jedi', 'sith', 'skywalker', 'vader', 'mandalorian', 'andor', 'obi-wan', 'ahsoka', 'rogue one', 'clone wars', 'empire strikes back', 'return of the jedi', 'force awakens', 'galactic empire']
+      },
+      {
+        id: 'spiderman',
+        name: 'Día de Spider-Man',
+        kind: 'event',
+        tag: 'spiderman',
+        startMMDD: '08-01',
+        endMMDD: '08-01',
+        dateLabel: '1 ago',
+        calendarOrder: 801,
+        effect: 'spiderman',
+        accentColor: '#EF4444',
+        heroTint: 'linear-gradient(135deg, rgba(220,38,38,0.38) 0%, rgba(37,99,235,0.28) 55%, rgba(15,15,24,0.90) 100%)',
+        badgeStyle: 'background-color: rgba(239, 68, 68, 0.18); border-color: rgba(59, 130, 246, 0.58); color: #FCA5A5;',
+        iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M12 2.5c4.6 0 7.8 3.6 7.8 8.8 0 4.9-3.4 9.7-7.8 10.2-4.4-.5-7.8-5.3-7.8-10.2C4.2 6.1 7.4 2.5 12 2.5z" fill="#DC2626"/><path d="M6.4 10.2c2.2.3 3.9 1.6 4.5 3.6-1.8.4-3.7-.4-4.5-2.1-.2-.5-.2-1 0-1.5zM17.6 10.2c-2.2.3-3.9 1.6-4.5 3.6 1.8.4 3.7-.4 4.5-2.1.2-.5.2-1 0-1.5z" fill="#F8FAFC" stroke="#111827" stroke-width="1"/></svg>`,
+        keywords: ['spider-man', 'spiderman', 'spider man', 'peter parker', 'miles morales', 'spider-verse', 'spiderverse', 'venom', 'green goblin', 'doc ock', 'homecoming', 'far from home', 'no way home']
+      }
+    ];
+
+    const MIX_MOMENT = {
+      id: 'mix',
+      name: 'Mix del Nexo',
+      kind: 'base',
+      tag: '',
+      startMMDD: '',
+      endMMDD: '',
+      dateLabel: 'Todo el año',
+      calendarOrder: 0,
+      effect: 'none',
+      accentColor: '#D8A24A',
+      heroTint: 'linear-gradient(135deg, rgba(216,162,74,0.20) 0%, rgba(17,14,11,0.85) 100%)',
+      badgeStyle: '',
+      iconSvg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>`,
+      keywords: []
+    };
+
+    function getMomentById(id) {
+      if (!id || id === 'mix') return MIX_MOMENT;
+      return MOMENTS_CATALOG.find(m => m.id === id) || MIX_MOMENT;
+    }
+
+    function normalizeTagKey(raw) {
+      return String(raw || '')
+        .replace(/^#+/, '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '')
+        .trim();
+    }
+
+    function getSpecialTagMeta(tagName) {
+      const key = normalizeTagKey(tagName);
+      if (!key) return null;
+      return MOMENTS_CATALOG.find(m => {
+        const tKey = normalizeTagKey(m.tag);
+        const idKey = normalizeTagKey(m.id);
+        return key === tKey || key === idKey;
+      }) || null;
+    }
+
+    function renderTagChipHTML(tag, options = {}) {
+      const cleanTag = String(tag || '').trim();
+      if (!cleanTag) return '';
+      const variant = options.variant || 'card';
+      const meta = getSpecialTagMeta(cleanTag);
+      const iconHTML = meta ? `<span class="inline-flex items-center shrink-0">${meta.iconSvg}</span>` : '';
+      const styleAttr = meta && meta.badgeStyle ? ` style="${meta.badgeStyle}"` : '';
+
+      if (variant === 'detail') {
+        const baseCls = meta
+          ? 'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-medium hover:brightness-115 transition-all cursor-pointer'
+          : 'inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-obsidian text-cream/85 border border-white/10 hover:border-ambermuted/60 hover:text-ambermuted transition-colors cursor-pointer';
+        return `<button type="button" data-tag="${escapeAttr(cleanTag)}" onclick="filterByTag(this.dataset.tag)" title="Ver obras con #${escapeAttr(cleanTag)}"${styleAttr} class="${baseCls}">${iconHTML}<span>#${escapeHTML(cleanTag)}</span></button>`;
+      }
+
+      if (variant === 'modal-selected') {
+        const baseCls = meta
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-ambermuted/15 border border-ambermuted/50 text-cream';
+        return `
+          <span${styleAttr} class="${baseCls}">
+            ${iconHTML}
+            <span>#${escapeHTML(cleanTag)}</span>
+            <button type="button" data-tag="${escapeAttr(cleanTag)}" onclick="removeTagFromModal(this.dataset.tag)"
+              title="Quitar etiqueta" class="text-current opacity-70 hover:opacity-100 rounded p-0.5 hover:bg-white/10 transition-colors leading-none">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (variant === 'modal-picker') {
+        const active = Boolean(options.active);
+        const count = Number(options.count) || 0;
+        const baseCls = meta
+          ? `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition-all ${active ? 'ring-1 ring-white/50 font-semibold' : 'opacity-85 hover:opacity-100'}`
+          : `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition-all ${active
+              ? 'bg-ambermuted/20 border-ambermuted/60 text-cream font-medium'
+              : 'bg-charcoal border-white/10 text-muted hover:text-cream hover:border-ambermuted/40'}`;
+        return `
+          <button type="button" data-tag="${escapeAttr(cleanTag)}" onclick="toggleExistingTagInModal(this.dataset.tag)"${styleAttr} class="${baseCls}">
+            ${iconHTML || `<i data-lucide="${active ? 'check' : 'plus'}" class="w-3 h-3 ${active ? 'text-ambermuted' : 'text-muted/70'}"></i>`}
+            <span>#${escapeHTML(cleanTag)}</span>
+            ${active && meta ? `<i data-lucide="check" class="w-3 h-3 opacity-90"></i>` : ''}
+            ${count > 0 ? `<span class="text-[10px] px-1.5 rounded bg-obsidian/70 text-current opacity-80">${count}</span>` : ''}
+          </button>
+        `;
+      }
+
+      if (variant === 'calendar') {
+        const baseCls = meta
+          ? 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border font-medium hover:brightness-115 transition-all cursor-pointer'
+          : 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-obsidian text-cream/80 border border-white/10 hover:border-ambermuted/60 transition-colors cursor-pointer';
+        return `<button type="button" data-tag="${escapeAttr(cleanTag)}" onclick="filterBySpecialTagFromSettings(this.dataset.tag)" title="Filtrar biblioteca por #${escapeAttr(cleanTag)}"${styleAttr} class="${baseCls}">${iconHTML}<span>#${escapeHTML(cleanTag)}</span></button>`;
+      }
+
+      // Default: 'card'
+      const cardCls = meta
+        ? 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border font-medium hover:brightness-115 transition-all cursor-pointer'
+        : 'text-[10px] px-2 py-0.5 rounded-md bg-obsidian text-cream/80 border border-white/10 hover:border-ambermuted/60 hover:text-ambermuted transition-colors cursor-pointer';
+      return `<button type="button" data-tag="${escapeAttr(cleanTag)}" onclick="event.stopPropagation(); filterByTag(this.dataset.tag)" title="Filtrar biblioteca por #${escapeAttr(cleanTag)}"${styleAttr} class="${cardCls}">${iconHTML}<span>#${escapeHTML(cleanTag)}</span></button>`;
+    }
+
+    function isDateInMMDDRange(mmdd, start, end) {
+      if (!start || !end) return false;
+      if (start <= end) return mmdd >= start && mmdd <= end;
+      return mmdd >= start || mmdd <= end; // Cruce de año (ej. 12-01 a 01-06)
+    }
+
+    function getRangeSpanDays(start, end) {
+      const toDayOfYear = (s) => {
+        const [m, d] = s.split('-').map(Number);
+        return (m - 1) * 31 + d;
+      };
+      const a = toDayOfYear(start);
+      const b = toDayOfYear(end);
+      return b >= a ? (b - a + 1) : (372 - a + b + 1);
+    }
+
+    function momentMatchesMMDD(moment, mmdd) {
+      if (!moment || moment.kind === 'base') return false;
+      if (Array.isArray(moment.ranges) && moment.ranges.length) {
+        return moment.ranges.some(r => isDateInMMDDRange(mmdd, r.start, r.end));
+      }
+      return isDateInMMDDRange(mmdd, moment.startMMDD, moment.endMMDD);
+    }
+
+    function getDateActiveMomentId(dateObj = new Date()) {
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const mmdd = `${mm}-${dd}`;
+
+      // 1. Especiales cortos primero (priorizando los de menor duración, ej. 05-04 Star Wars sobre Semana Marvel)
+      const matchingEvents = MOMENTS_CATALOG
+        .filter(m => m.kind === 'event' && momentMatchesMMDD(m, mmdd))
+        .sort((a, b) => getRangeSpanDays(a.startMMDD, a.endMMDD) - getRangeSpanDays(b.startMMDD, b.endMMDD));
+      if (matchingEvents.length > 0) return matchingEvents[0].id;
+
+      // 2. Temporadas estacionales
+      const matchingSeason = MOMENTS_CATALOG.find(m => m.kind === 'season' && momentMatchesMMDD(m, mmdd));
+      if (matchingSeason) return matchingSeason.id;
+
+      return 'mix';
+    }
+
+    function getActiveMomentId() {
+      if (state.momentOverride && state.momentOverride !== 'auto') {
+        if (state.momentOverride === 'mix' || MOMENTS_CATALOG.some(m => m.id === state.momentOverride)) {
+          return state.momentOverride;
+        }
+      }
+      return getDateActiveMomentId();
+    }
+
+    function setMomentOverride(val, options = {}) {
+      const safeVal = (val === 'auto' || val === 'mix' || MOMENTS_CATALOG.some(m => m.id === val)) ? val : 'auto';
+      state.momentOverride = safeVal;
+      state.heroActiveIndex = 0;
+      try { localStorage.setItem(MOMENT_OVERRIDE_KEY, safeVal); } catch (e) {}
+      renderHomeHero();
+      if (isModalOpen('settings-modal')) {
+        renderSettingsCalendar();
+      }
+      if (!document.getElementById('view-collection').classList.contains('hidden')) {
+        state.collectionMomentId = getActiveMomentId();
+        renderCollectionView();
+      }
+      lucide.createIcons();
+      if (!options.silent) {
+        const label = safeVal === 'auto'
+          ? `Automático (${getMomentById(getDateActiveMomentId()).name})`
+          : getMomentById(safeVal).name;
+        showToast(`Tema del Hero: ${label}`);
+      }
+    }
+
+    function buildMomentEffectsHTML(effect) {
+      if (!effect || effect === 'none') return '';
+      const cobwebSvg = (cornerCls, flipStyle = '') => `
+        <svg viewBox="0 0 120 120" class="moment-web-corner ${cornerCls}" style="${flipStyle}" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="0.9" aria-hidden="true">
+          <path d="M0 0L120 0M0 0L110 42M0 0L85 85M0 0L42 110M0 0L0 120"/>
+          <path d="M24 0Q22 12 17 17Q12 22 0 24"/>
+          <path d="M48 0Q44 22 34 34Q22 44 0 48"/>
+          <path d="M74 0Q68 34 52 52Q34 68 0 74"/>
+          <path d="M102 0Q93 46 72 72Q46 93 0 102"/>
+        </svg>
+      `;
+
+      if (effect === 'snow' || effect === 'snow-light') {
+        const count = effect === 'snow' ? 18 : 11;
+        let parts = '';
+        for (let i = 0; i < count; i++) {
+          const left = ((i * 37 + 7) % 96) + 2;
+          const size = effect === 'snow' ? (3 + (i % 4)) : (2.5 + (i % 3));
+          const dur = (7 + (i % 5) * 1.4).toFixed(1);
+          const delay = (-(i * 0.73) % 9).toFixed(2);
+          const drift = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 3) * 10));
+          const op = (effect === 'snow' ? 0.55 : 0.38) + ((i % 3) * 0.12);
+          parts += `<span class="moment-particle moment-particle-snow" style="--p-left:${left}%;--p-size:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;--p-drift:${drift}px;--p-op:${op.toFixed(2)};"></span>`;
+        }
+        return `<div class="moment-fx-layer">${parts}</div>`;
+      }
+
+      if (effect === 'leaves') {
+        const colors = ['#EA8C3C', '#D97706', '#C2410C', '#F59E0B'];
+        let parts = '';
+        for (let i = 0; i < 14; i++) {
+          const left = ((i * 41 + 5) % 94) + 3;
+          const size = 8 + (i % 4) * 2;
+          const dur = (8.5 + (i % 5) * 1.3).toFixed(1);
+          const delay = (-(i * 0.85) % 10).toFixed(2);
+          const drift = (i % 2 === 0 ? 1 : -1) * (24 + (i % 3) * 14);
+          const rot = (i % 2 === 0 ? 240 : -240);
+          const col = colors[i % colors.length];
+          parts += `<span class="moment-particle moment-particle-leaf" style="--p-left:${left}%;--p-size:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;--p-drift:${drift}px;--p-rot:${rot}deg;--p-col:${col};--p-op:0.72;"></span>`;
+        }
+        return `<div class="moment-fx-layer">${parts}</div>`;
+      }
+
+      if (effect === 'petals') {
+        const colors = ['#F9A8D4', '#FBCFE8', '#F472B6', '#FDA4AF'];
+        let parts = '';
+        for (let i = 0; i < 15; i++) {
+          const left = ((i * 31 + 6) % 94) + 3;
+          const size = 7 + (i % 3) * 2;
+          const dur = (8 + (i % 5) * 1.3).toFixed(1);
+          const delay = (-(i * 0.77) % 9).toFixed(2);
+          const drift = 22 + (i % 4) * 12;
+          const rot = 200 + (i % 3) * 60;
+          const col = colors[i % colors.length];
+          parts += `<span class="moment-particle moment-particle-petal" style="--p-left:${left}%;--p-size:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;--p-drift:${drift}px;--p-rot:${rot}deg;--p-col:${col};--p-op:0.76;"></span>`;
+        }
+        return `<div class="moment-fx-layer">${parts}</div>`;
+      }
+
+      if (effect === 'halloween') {
+        const colors = ['#F97316', '#FB923C', '#A855F7'];
+        let parts = cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.25;');
+        for (let i = 0; i < 14; i++) {
+          const left = ((i * 29 + 9) % 92) + 4;
+          const size = 3 + (i % 3) * 1.5;
+          const dur = (5.5 + (i % 4) * 1.2).toFixed(1);
+          const delay = (-(i * 0.61) % 6).toFixed(2);
+          const drift = (i % 2 === 0 ? 1 : -1) * (12 + (i % 3) * 8);
+          const col = colors[i % colors.length];
+          parts += `<span class="moment-particle moment-particle-ember" style="--p-left:${left}%;--p-size:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;--p-drift:${drift}px;--p-col:${col};--p-op:0.78;"></span>`;
+        }
+        return `<div class="moment-fx-layer">${parts}</div>`;
+      }
+
+      if (effect === 'spiderman') {
+        const webs = cobwebSvg('top-0 left-0', 'opacity: 0.30;') +
+          cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.26;');
+        return `<div class="moment-fx-layer">${webs}</div>`;
+      }
+
+      if (effect === 'marvel') {
+        return `<div class="moment-fx-layer"><div class="moment-marvel-glow"></div></div>`;
+      }
+
+      if (effect === 'stars') {
+        let parts = '';
+        for (let i = 0; i < 18; i++) {
+          const left = ((i * 43 + 11) % 94) + 3;
+          const top = ((i * 23 + 7) % 72) + 6;
+          const size = 2 + (i % 3);
+          const dur = (2.4 + (i % 4) * 0.9).toFixed(1);
+          const delay = (-(i * 0.41) % 3).toFixed(2);
+          parts += `<span class="moment-particle moment-particle-star" style="--p-left:${left}%;--p-top:${top}%;--p-size:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;"></span>`;
+        }
+        return `<div class="moment-fx-layer">${parts}</div>`;
+      }
+
+      if (effect === 'sunflare') {
+        return `<div class="moment-fx-layer"><div class="moment-sunflare"></div></div>`;
+      }
+
+      return '';
+    }
+
+    function getMixItemsForActiveDimension(limit = 5) {
+      const dimItems = getDimensionItems();
+      const picked = [];
+      const usedIds = new Set();
+      const pushUnique = (it) => {
+        if (!it || usedIds.has(it.id) || picked.length >= limit) return;
+        usedIds.add(it.id);
+        picked.push(it);
+      };
+
+      // 1–2 En curso / En cartelera
+      dimItems.filter(i => i.status === 'En curso').slice(0, 2).forEach(pushUnique);
+
+      // 2 recomendaciones top "Para ti"
+      try {
+        const recs = getRankedRecommendations('for_you');
+        recs.slice(0, 2).forEach(r => pushUnique(r && r.item));
+      } catch (e) {}
+
+      // 1 SafePlace / Favorita
+      const favOrSafe = dimItems.filter(i => isRefugioItem(i) || isFavoriteItem(i));
+      if (favOrSafe.length > 0) pushUnique(favOrSafe[0]);
+
+      // Completar hasta limit con el resto de la dimensión (priorizando las que tienen backdrop/portada)
+      const rest = [...dimItems].sort((a, b) => {
+        const ba = (a.backdropUrl ? 2 : 0) + (a.coverUrl ? 1 : 0);
+        const bb = (b.backdropUrl ? 2 : 0) + (b.coverUrl ? 1 : 0);
+        if (bb !== ba) return bb - ba;
+        return (Number(b.updatedAt || b.addedAt) || 0) - (Number(a.updatedAt || a.addedAt) || 0);
+      });
+      rest.forEach(pushUnique);
+
+      return picked;
+    }
+
+    function getItemsForMoment(momentId, maxItems = null) {
+      const moment = getMomentById(momentId);
+      const dimItems = getDimensionItems();
+
+      if (moment.id === 'mix') {
+        const mixList = getMixItemsForActiveDimension(maxItems || 5);
+        return { moment, items: mixList, matchedCount: mixList.length, isFallback: false };
+      }
+
+      const normTag = normalizeTagKey(moment.tag);
+      const normName = normalizeText(moment.name);
+      const normId = normalizeText(moment.id);
+      const kwList = Array.isArray(moment.keywords) ? moment.keywords.map(k => normalizeText(k)).filter(Boolean) : [];
+      const prefSectors = Array.isArray(moment.preferredSectors) ? moment.preferredSectors : [];
+
+      const scored = [];
+      dimItems.forEach(item => {
+        let score = 0;
+
+        // +100 pts (prioridad absoluta): etiqueta manual del momento
+        const hasTag = (item.tags || []).some(t => normalizeTagKey(t) === normTag || normalizeTagKey(t) === normId);
+        if (hasTag) score += 100;
+
+        // +80 pts: saga coincide con el nombre o tag del evento
+        const normSaga = normalizeText(item.saga || '');
+        if (normSaga && ((normTag && normSaga.includes(normTag)) || (normName && normSaga.includes(normName)) || (normId && normSaga.includes(normId)))) {
+          score += 80;
+        }
+
+        // +20 pts: coincidencia en tmdbKeywords, título o sinopsis
+        const kwHay = normalizeText([
+          ...(Array.isArray(item.tmdbKeywords) ? item.tmdbKeywords : []),
+          item.title || '',
+          item.synopsis || ''
+        ].join(' '));
+        if (kwHay && kwList.some(kw => kw && kwHay.includes(kw))) {
+          score += 20;
+        }
+
+        // +10 pts (solo temporadas base): afinidad por sector o SafePlace
+        if (moment.kind === 'season') {
+          const sectorMatch = prefSectors.includes(item.sector);
+          if (score > 0 && (sectorMatch || isRefugioItem(item))) {
+            score += 10;
+          } else if (score === 0 && sectorMatch) {
+            score += 10;
+          }
+        }
+
+        if (score > 0) {
+          scored.push({
+            item,
+            score,
+            hasDirectMatch: score >= 20,
+            isPending: item.status !== 'Completado'
+          });
+        }
+      });
+
+      // Si hay coincidencias directas (>= 20 pts), priorizarlas y mezclar Pendientes con Completadas/SafePlace
+      const strong = scored.filter(s => s.hasDirectMatch);
+      const pool = strong.length > 0 ? strong : scored;
+
+      if (pool.length === 0) {
+        const fallbackList = getMixItemsForActiveDimension(maxItems || 5);
+        return { moment, items: fallbackList, matchedCount: 0, isFallback: true };
+      }
+
+      pool.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        const ba = a.item.backdropUrl ? 1 : 0;
+        const bb = b.item.backdropUrl ? 1 : 0;
+        if (bb !== ba) return bb - ba;
+        return (Number(b.item.updatedAt || b.item.addedAt) || 0) - (Number(a.item.updatedAt || a.item.addedAt) || 0);
+      });
+
+      // Intercalar Pendientes y Completadas/SafePlace para variedad natural
+      const pendingGroup = pool.filter(e => e.isPending);
+      const doneGroup = pool.filter(e => !e.isPending);
+      const interleaved = [];
+      let pi = 0;
+      let di = 0;
+      while (pi < pendingGroup.length || di < doneGroup.length) {
+        if (pi < pendingGroup.length && di < doneGroup.length) {
+          if (pendingGroup[pi].score >= doneGroup[di].score) {
+            interleaved.push(pendingGroup[pi++].item);
+            if (di < doneGroup.length) interleaved.push(doneGroup[di++].item);
+          } else {
+            interleaved.push(doneGroup[di++].item);
+            if (pi < pendingGroup.length) interleaved.push(pendingGroup[pi++].item);
+          }
+        } else if (pi < pendingGroup.length) {
+          interleaved.push(pendingGroup[pi++].item);
+        } else {
+          interleaved.push(doneGroup[di++].item);
+        }
+      }
+
+      const finalItems = maxItems ? interleaved.slice(0, maxItems) : interleaved;
+      return { moment, items: finalItems, matchedCount: interleaved.length, isFallback: false };
+    }
+
+    function buildMomentSelectOptionsHTML(selectedVal) {
+      const todayMoment = getMomentById(getDateActiveMomentId());
+      const seasons = MOMENTS_CATALOG.filter(m => m.kind === 'season');
+      const events = MOMENTS_CATALOG.filter(m => m.kind === 'event');
+      return `
+        <option value="auto" ${selectedVal === 'auto' ? 'selected' : ''}>Automático (Hoy: ${escapeHTML(todayMoment.name)})</option>
+        <option value="mix" ${selectedVal === 'mix' ? 'selected' : ''}>Sin temporada (Mix del Nexo)</option>
+        <optgroup label="Temporadas">
+          ${seasons.map(m => `<option value="${m.id}" ${selectedVal === m.id ? 'selected' : ''}>${escapeHTML(m.name)} (${escapeHTML(m.dateLabel)})</option>`).join('')}
+        </optgroup>
+        <optgroup label="Especiales">
+          ${events.map(m => `<option value="${m.id}" ${selectedVal === m.id ? 'selected' : ''}>${escapeHTML(m.name)} (${escapeHTML(m.dateLabel)})</option>`).join('')}
+        </optgroup>
+      `;
+    }
+
+    let lastHeroItems = [];
+
+    function selectHeroItem(idx) {
+      if (idx < 0 || idx >= lastHeroItems.length) return;
+      state.heroActiveIndex = idx;
+      renderHomeHero();
+      lucide.createIcons();
+    }
+
+    function renderHomeHero() {
+      const container = document.getElementById('home-hero');
+      if (!container) return;
+
+      const activeMomentId = getActiveMomentId();
+      const { moment, items, isFallback } = getItemsForMoment(activeMomentId, 5);
+      lastHeroItems = items;
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl overflow-hidden relative min-h-[300px] border border-white/10 shadow-2xl bg-charcoal p-6 sm:p-8 flex flex-col justify-between">
+            ${buildMomentEffectsHTML(moment.effect)}
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-white/15 bg-obsidian/75 text-cream" ${moment.badgeStyle ? `style="${moment.badgeStyle}"` : ''}>
+                ${moment.iconSvg}
+                <span>${escapeHTML(moment.name)}</span>
+              </span>
+              <select id="hero-moment-select" onchange="setMomentOverride(this.value)" aria-label="Selector de temporada o especial"
+                class="bg-obsidian/80 border border-white/15 rounded-full px-3 py-1.5 text-[11px] text-cream focus:outline-none focus:border-ambermuted max-w-[200px]">
+                ${buildMomentSelectOptionsHTML(state.momentOverride)}
+              </select>
+            </div>
+            <div class="relative z-10 max-w-xl space-y-3 mt-10">
+              <h2 class="font-serif text-3xl sm:text-4xl text-cream">Tu vitrina de ${escapeHTML(state.dimension)}</h2>
+              <p class="text-sm text-muted">Añade tu primera obra en ${escapeHTML(state.dimension)} para inaugurar este escaparate cinematográfico.</p>
+              <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Añadir obra</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.heroActiveIndex >= items.length || state.heroActiveIndex < 0) {
+        state.heroActiveIndex = 0;
+      }
+      const activeItem = items[state.heroActiveIndex];
+      const hasBackdrop = Boolean(activeItem.backdropUrl);
+      const bgImg = activeItem.backdropUrl || activeItem.coverUrl || '';
+      const hasRate = hasItemRating(activeItem);
+      const ratingVal = hasRate ? getLatestRating(activeItem) : null;
+      const yearNum = extractFourDigitYear(activeItem.meta);
+      const runtimeMatch = String(activeItem.meta || '').match(/\d+\s*(min|págs?|temp\.)/i);
+      const summaryText = activeItem.synopsis || activeItem.notes || `${activeItem.author ? activeItem.author + ' · ' : ''}${activeItem.sector || ''}`;
+      const isOverride = state.momentOverride && state.momentOverride !== 'auto';
+
+      container.innerHTML = `
+        <div class="rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[430px] border border-white/10 shadow-2xl bg-obsidian flex flex-col justify-between">
+          <!-- Fondo panorámico (backdropUrl o coverUrl oscurecido) -->
+          ${bgImg ? `
+            <img src="${escapeAttr(bgImg)}" alt="${escapeAttr(activeItem.title)}" decoding="async"
+              class="absolute inset-0 w-full h-full object-cover ${hasBackdrop ? 'opacity-75' : 'opacity-40 scale-110'} pointer-events-none select-none"
+              onerror="this.style.display='none'">
+          ` : ''}
+          <div class="absolute inset-0 pointer-events-none" style="background: ${moment.heroTint};"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/70 to-obsidian/20 pointer-events-none"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-obsidian/90 via-obsidian/45 to-transparent pointer-events-none"></div>
+
+          <!-- Efectos atmosféricos estrictamente aislados al Hero -->
+          ${buildMomentEffectsHTML(moment.effect)}
+
+          <!-- Barra superior del Hero: Pill del momento + Selector rápido -->
+          <div class="relative z-10 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-white/15 bg-obsidian/80 text-cream shadow-md" ${moment.badgeStyle ? `style="${moment.badgeStyle}"` : ''}>
+                ${moment.iconSvg}
+                <span>${escapeHTML(moment.name)}</span>
+              </span>
+              ${isOverride ? `
+                <button type="button" onclick="setMomentOverride('auto')" title="Volver al tema automático según la fecha"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-obsidian/75 border border-white/15 text-muted hover:text-cream transition-colors">
+                  <span>Vista previa</span>
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+              ` : ''}
+              ${isFallback && moment.id !== 'mix' ? `
+                <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] bg-obsidian/70 border border-white/10 text-muted">
+                  Añade #${escapeHTML(moment.tag)} a tus obras para personalizarlo
+                </span>
+              ` : ''}
+            </div>
+
+            <select id="hero-moment-select" onchange="setMomentOverride(this.value)" aria-label="Cambiar temporada o especial del Hero"
+              class="bg-obsidian/80 hover:bg-obsidian border border-white/15 rounded-full px-3 py-1.5 text-[11px] text-cream focus:outline-none focus:border-ambermuted max-w-[190px] sm:max-w-[230px] cursor-pointer">
+              ${buildMomentSelectOptionsHTML(state.momentOverride)}
+            </select>
+          </div>
+
+          <!-- Zona inferior: Info destacada a la izquierda + 5 miniaturas 16:9 a la derecha -->
+          <div class="relative z-10 p-5 sm:p-7 pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div class="max-w-2xl space-y-3 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                ${hasRate ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ambermuted/20 border border-ambermuted/50 text-ambermuted font-semibold">
+                    <i data-lucide="star" class="w-3 h-3 fill-current"></i>
+                    <span>${formatRatingNumber(ratingVal)}</span>
+                  </span>
+                ` : (activeItem.status !== 'Completado' ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-medium ${getPriorityClass(activeItem.priority)}">
+                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>${activeItem.priority}
+                  </span>
+                ` : '')}
+                ${yearNum ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/90">${yearNum}</span>` : ''}
+                ${runtimeMatch ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/85">${escapeHTML(runtimeMatch[0])}</span>` : ''}
+                ${activeItem.sector ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-muted">${escapeHTML(activeItem.sector)}</span>` : ''}
+                ${isRefugioItem(activeItem) ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border badge-safeplace font-semibold">
+                    <i data-lucide="heart" class="w-3 h-3 fill-current"></i> SafePlace
+                  </span>
+                ` : ''}
+              </div>
+
+              <h2 onclick="openItemDetail('${activeItem.id}')" class="font-serif text-3xl sm:text-5xl text-cream leading-[1.08] tracking-tight cursor-pointer hover:text-ambermuted transition-colors line-clamp-2">
+                ${escapeHTML(activeItem.title)}
+              </h2>
+
+              ${summaryText ? `
+                <p class="text-xs sm:text-sm text-cream/80 leading-relaxed line-clamp-2 max-w-xl">
+                  ${escapeHTML(summaryText)}
+                </p>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button type="button" onclick="openItemDetail('${activeItem.id}')"
+                  class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors shadow-lg">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                  <span>Ver ficha</span>
+                </button>
+                <button type="button" onclick="openCollectionView('${moment.id}')"
+                  class="inline-flex items-center gap-2 bg-obsidian/80 hover:bg-surface border border-white/20 text-cream px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors">
+                  <i data-lucide="layers" class="w-4 h-4 text-ambermuted"></i>
+                  <span>Explorar todo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Fila de hasta 5 miniaturas 16:9 clicables -->
+            ${items.length > 1 ? `
+              <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
+                ${items.map((it, idx) => {
+                  const thumb = it.backdropUrl || it.coverUrl || '';
+                  const isAct = idx === state.heroActiveIndex;
+                  return `
+                    <button type="button" onclick="selectHeroItem(${idx})" title="${escapeAttr(it.title)}" aria-label="${escapeAttr(it.title)}"
+                      class="relative aspect-video w-20 sm:w-24 shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-md ${isAct
+                        ? 'border-ambermuted ring-2 ring-ambermuted/45 scale-[1.03]'
+                        : 'border-white/15 opacity-70 hover:opacity-100 hover:border-white/40'}">
+                      ${thumb ? `
+                        <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
+                          class="w-full h-full object-cover"
+                          onerror="this.style.display='none'">
+                      ` : `
+                        <div class="w-full h-full flex items-center justify-center bg-charcoal p-1 text-center">
+                          <span class="text-[9px] text-cream/85 line-clamp-2 leading-tight">${escapeHTML(it.title)}</span>
+                        </div>
+                      `}
+                      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/90 to-transparent px-1.5 py-0.5">
+                        <p class="text-[9px] text-cream truncate leading-tight font-medium">${escapeHTML(it.title)}</p>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function openCollectionView(momentId) {
+      state.collectionMomentId = momentId || getActiveMomentId();
+      switchView('collection');
+    }
+
+    function closeCollectionView() {
+      state.detailReturnToCollection = false;
+      switchView('home');
+    }
+
+    function renderCollectionView(options = {}) {
+      const container = document.getElementById('view-collection');
+      if (!container) return;
+
+      const momentId = state.collectionMomentId || getActiveMomentId();
+      const { moment, items, matchedCount, isFallback } = getItemsForMoment(momentId, null);
+      const pluralLabel = getDimensionPlural(state.dimension);
+
+      container.innerHTML = `
+        <!-- Cabecera panorámica decorada con el tema del momento -->
+        <div class="rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl bg-charcoal p-6 sm:p-8">
+          <div class="absolute inset-0 pointer-events-none" style="background: ${moment.heroTint};"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-obsidian/85 via-obsidian/55 to-obsidian/35 pointer-events-none"></div>
+          ${buildMomentEffectsHTML(moment.effect)}
+
+          <div class="relative z-10 flex flex-col gap-5">
+            <div class="flex items-center justify-between gap-3">
+              <button type="button" onclick="closeCollectionView()" title="Volver a Inicio" aria-label="Volver a Inicio"
+                class="p-2 rounded-full bg-obsidian/75 hover:bg-surface border border-white/15 text-ambermuted hover:text-cream transition-colors shrink-0">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <span class="text-[11px] px-3 py-1 rounded-full bg-obsidian/75 border border-white/15 text-cream/90">
+                ${escapeHTML(state.dimension)} · ${items.length} ${items.length === 1 ? 'obra' : 'obras'}
+              </span>
+            </div>
+
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-white/15 bg-obsidian/80 text-cream" ${moment.badgeStyle ? `style="${moment.badgeStyle}"` : ''}>
+                  ${moment.iconSvg}
+                  <span>${moment.kind === 'event' ? 'Especial' : (moment.kind === 'season' ? 'Temporada' : 'Colección')}</span>
+                </span>
+                ${moment.dateLabel ? `<span class="text-xs text-cream/80">${escapeHTML(moment.dateLabel)}</span>` : ''}
+                ${moment.tag ? renderTagChipHTML(moment.tag, { variant: 'detail' }) : ''}
+              </div>
+              <h2 class="font-serif text-3xl sm:text-5xl text-cream leading-tight">${escapeHTML(moment.name)}</h2>
+              <p class="text-xs sm:text-sm text-cream/80 leading-relaxed">
+                ${isFallback && moment.tag
+                  ? `Todavía no tienes ${pluralLabel} etiquetadas con #${escapeHTML(moment.tag)} ni relacionadas en ${escapeHTML(state.dimension)}. Mostrando tu Mix del Nexo como respaldo.`
+                  : (moment.tag
+                    ? `Selección curada de tus ${pluralLabel} para ${escapeHTML(moment.name)} (${matchedCount} ${matchedCount === 1 ? 'coincidencia' : 'coincidencias'}).`
+                    : `Selección destacada de tus ${pluralLabel} en curso, recomendaciones y Refugios.`)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid completo de obras de la colección -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${items.length === 0 ? `
+            <div class="col-span-full bg-charcoal/50 border border-dashed border-white/10 rounded-2xl p-10 text-center text-sm text-muted">
+              No hay ${pluralLabel} en esta dimensión todavía.
+            </div>
+          ` : items.map(item => createItemCardHTML(item)).join('')}
+        </div>
+      `;
+
+      if (!options.skipIcons) lucide.createIcons();
+    }
 
     function isRefugioItem(item) {
       return Boolean(item && (item.isRefugio || item.safePlace));
@@ -1990,11 +2976,17 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const credits = normalizeCreditsModel(item.credits);
       const imdbId = String(item.imdbId || '').trim();
       const tmdbId = item.tmdbId ? String(item.tmdbId).trim() : '';
+      const backdropUrl = String(item.backdropUrl || '').trim();
+      const tmdbKeywords = Array.isArray(item.tmdbKeywords)
+        ? item.tmdbKeywords.map(k => String(k || '').toLowerCase().trim()).filter(Boolean)
+        : [];
 
       return {
         ...item,
         imdbId,
         tmdbId,
+        backdropUrl,
+        tmdbKeywords,
         saga: rawSaga,
         sagaOrder,
         currentSeason,
@@ -2177,6 +3169,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (savedLibView === 'cards' || savedLibView === 'posters') {
           state.libraryViewMode = savedLibView;
         }
+        const savedMoment = localStorage.getItem(MOMENT_OVERRIDE_KEY);
+        if (savedMoment && (savedMoment === 'auto' || savedMoment === 'mix' || MOMENTS_CATALOG.some(m => m.id === savedMoment))) {
+          state.momentOverride = savedMoment;
+        }
         const savedAffinity = localStorage.getItem(AFFINITY_STORAGE_KEY);
         if (savedAffinity) {
           state.userAffinity = normalizeAffinity(JSON.parse(savedAffinity));
@@ -2297,21 +3293,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (btnCine) btnCine.className = isCine ? activeBtnCls : idleBtnCls;
         if (btnSeries) btnSeries.className = isSeries ? activeBtnCls : idleBtnCls;
 
-        // Textos dinámicos de Inicio y Biblioteca
-        document.getElementById('home-eyebrow').textContent = isLit
-          ? 'Tu biblioteca nocturna'
-          : (isCine ? 'Sunset Blvd · Tu sala de cine' : 'Prestige TV · Tu maratón nocturno');
-        document.getElementById('home-headline').innerHTML = isLit
-          ? `Menos listas infinitas, más <span class="italic inline-block pr-1.5 lit-amber-text text-ambermuted">lecturas con sentido</span>.`
-          : (isCine
-            ? `Menos scroll infinito, más <span class="italic inline-block pr-1.5 cine-sunset-text text-ambermuted">cine con intención</span>.`
-            : `Menos capítulos de relleno, más <span class="italic inline-block pr-1.5 series-emerald-text text-ambermuted">series que dejan huella</span>.`);
-        document.getElementById('home-desc').textContent = isLit
-          ? 'Descubre tu próximo libro bajo la luz cálida de tu biblioteca personal, siguiendo los hilos invisibles entre tus lecturas.'
-          : (isCine
-            ? 'Elige tu próxima película al atardecer según tu estado de ánimo, prioridad o el diálogo con otras obras.'
-            : 'Sigue el ritmo de tus series en curso, descubre tu próximo maratón o vuelve a tus refugios favoritos.');
-
+        // Textos dinámicos de Biblioteca y estados
         document.getElementById('library-eyebrow').textContent = `Catálogo · ${dim}`;
         document.getElementById('library-title').textContent = isLit
           ? 'Biblioteca de Literatura'
@@ -2322,19 +3304,26 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (filterActiveOpt) filterActiveOpt.textContent = isCine ? 'En cartelera' : 'En curso';
 
         state.recSeed = Math.random();
+        state.heroActiveIndex = 0;
         markViewsDirty(true, true);
         populateSectorSelects();
         renderHome({ skipIcons: true });
         renderLibrary({ skipIcons: true });
+        const collectionEl = document.getElementById('view-collection');
+        if (collectionEl && !collectionEl.classList.contains('hidden')) {
+          renderCollectionView({ skipIcons: true });
+        }
         const personEl = document.getElementById('view-person');
         if (!options.skipPersonReset && personEl && !personEl.classList.contains('hidden')) {
           state.detailReturnToPerson = false;
+          state.detailReturnToCollection = false;
           switchView(state.previousView === 'home' ? 'home' : 'library', null, { resetScroll: true });
         }
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           const curItem = state.items.find(i => i.id === state.detailItemId);
           if (!curItem || curItem.type !== getActiveType()) {
             state.detailReturnToPerson = false;
+            state.detailReturnToCollection = false;
             switchView(state.previousView === 'home' ? 'home' : 'library', null, { animate: false });
           } else {
             renderDetailView({ skipIcons: true });
@@ -2620,7 +3609,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const mobileBar = document.getElementById('mobile-bottom-nav');
       if (mobileBar) {
-        if (view === 'detail' || view === 'person') mobileBar.classList.add('hidden');
+        if (view === 'detail' || view === 'person' || view === 'collection') mobileBar.classList.add('hidden');
         else mobileBar.classList.remove('hidden');
       }
     }
@@ -2640,7 +3629,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (view === 'detail' && !state.items.find(i => i.id === state.detailItemId)) {
         view = 'library';
       }
-      if (!['home', 'library', 'detail', 'person'].includes(view)) {
+      if (!['home', 'library', 'detail', 'person', 'collection'].includes(view)) {
         view = 'home';
       }
       const prevView = state.currentView;
@@ -2658,8 +3647,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const libraryEl = document.getElementById('view-library');
       const detailEl = document.getElementById('view-detail');
       const personEl = document.getElementById('view-person');
+      const collectionEl = document.getElementById('view-collection');
 
-      [detailEl, personEl].forEach(el => {
+      [detailEl, personEl, collectionEl].forEach(el => {
         if (!el) return;
         el.classList.remove('detail-swiping');
         el.style.animation = '';
@@ -2674,6 +3664,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (homeEl) homeEl.classList.add('hidden');
         if (libraryEl) libraryEl.classList.add('hidden');
         if (personEl) personEl.classList.add('hidden');
+        if (collectionEl) collectionEl.classList.add('hidden');
         if (detailEl) detailEl.classList.remove('hidden');
         renderDetailView();
         window.scrollTo(0, 0);
@@ -2681,13 +3672,24 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (homeEl) homeEl.classList.add('hidden');
         if (libraryEl) libraryEl.classList.add('hidden');
         if (detailEl) detailEl.classList.add('hidden');
+        if (collectionEl) collectionEl.classList.add('hidden');
         if (personEl) personEl.classList.remove('hidden');
         renderPersonView();
         window.scrollTo(0, 0);
-      } else {
-        state.detailReturnToPerson = false;
+      } else if (view === 'collection') {
+        if (homeEl) homeEl.classList.add('hidden');
+        if (libraryEl) libraryEl.classList.add('hidden');
         if (detailEl) detailEl.classList.add('hidden');
         if (personEl) personEl.classList.add('hidden');
+        if (collectionEl) collectionEl.classList.remove('hidden');
+        renderCollectionView();
+        window.scrollTo(0, 0);
+      } else {
+        state.detailReturnToPerson = false;
+        state.detailReturnToCollection = false;
+        if (detailEl) detailEl.classList.add('hidden');
+        if (personEl) personEl.classList.add('hidden');
+        if (collectionEl) collectionEl.classList.add('hidden');
         if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
         if (libraryEl) libraryEl.classList.toggle('hidden', view !== 'library');
 
@@ -2721,8 +3723,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (!target) return;
       if (state.currentView === 'person') {
         state.detailReturnToPerson = true;
+        state.detailReturnToCollection = false;
+      } else if (state.currentView === 'collection') {
+        state.detailReturnToCollection = true;
+        state.detailReturnToPerson = false;
       } else if (state.currentView === 'home' || state.currentView === 'library') {
         state.detailReturnToPerson = false;
+        state.detailReturnToCollection = false;
         state.previousView = state.currentView;
         if (!state.savedScrollY) state.savedScrollY = { home: 0, library: 0 };
         state.savedScrollY[state.currentView] = window.scrollY || window.pageYOffset || 0;
@@ -2744,7 +3751,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         switchView('person');
         return;
       }
+      if (state.detailReturnToCollection && state.collectionMomentId) {
+        state.detailReturnToCollection = false;
+        switchView('collection');
+        return;
+      }
       state.detailReturnToPerson = false;
+      state.detailReturnToCollection = false;
       switchView(state.previousView === 'home' ? 'home' : 'library');
     }
 
@@ -2832,6 +3845,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             item.tmdbId = String(det.tmdbId).trim();
             updated = true;
           }
+          if (det.backdropUrl && det.backdropUrl !== item.backdropUrl) {
+            item.backdropUrl = String(det.backdropUrl).trim();
+            updated = true;
+          }
+          if (Array.isArray(det.tmdbKeywords) && det.tmdbKeywords.length > 0) {
+            item.tmdbKeywords = det.tmdbKeywords;
+            updated = true;
+          }
         }
         if (best) {
           if (best.imdbId && !item.imdbId) {
@@ -2840,6 +3861,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
           if (best.tmdbId && !item.tmdbId) {
             item.tmdbId = String(best.tmdbId).trim();
+            updated = true;
+          }
+          if (best.backdropUrl && !item.backdropUrl) {
+            item.backdropUrl = String(best.backdropUrl).trim();
             updated = true;
           }
         }
@@ -3173,7 +4198,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       const backLabel = (state.detailReturnToPerson && personViewState && personViewState.name)
         ? personViewState.name
-        : (state.previousView === 'home' ? 'Inicio' : 'Biblioteca');
+        : (state.detailReturnToCollection && state.collectionMomentId
+          ? (getMomentById(state.collectionMomentId)?.name || 'Colección')
+          : (state.previousView === 'home' ? 'Inicio' : 'Biblioteca'));
       const connected = getConnectedItems(item);
       const metaBadges = parseMetaBadges(item.meta);
       const reviews = getItemReviews(item);
@@ -3376,7 +4403,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                 <h3 class="text-[11px] uppercase tracking-[0.18em] text-muted font-medium">Etiquetas</h3>
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${item.tags && item.tags.length
-                    ? item.tags.map(t => `<button type="button" data-tag="${escapeAttr(t)}" onclick="filterByTag(this.dataset.tag)" title="Ver obras con #${escapeAttr(t)}" class="text-xs px-2.5 py-1 rounded-lg bg-obsidian text-cream/85 border border-white/10 hover:border-ambermuted/60 hover:text-ambermuted transition-colors cursor-pointer">#${escapeHTML(t)}</button>`).join('')
+                    ? item.tags.map(t => renderTagChipHTML(t, { variant: 'detail' })).join('')
                     : `<span class="text-xs px-2.5 py-1 rounded-lg bg-obsidian/40 text-muted/50 border border-dashed border-white/10 italic">Sin etiquetas</span>`}
                 </div>
               </div>
@@ -4800,6 +5827,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     function renderHome(options = {}) {
+      renderHomeHero();
+
       const dimItems = getDimensionItems();
       const pendingCount = dimItems.filter(i => i.status === 'Pendiente').length;
       const activeCount = dimItems.filter(i => i.status === 'En curso').length;
@@ -4808,22 +5837,22 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const activeLabel = getStatusLabel('En curso', state.dimension);
 
       document.getElementById('quick-stats').innerHTML = `
-        <div class="min-w-0 text-center">
-          <div class="font-serif text-xl sm:text-2xl text-cream">${pendingCount}</div>
-          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">Pendientes</div>
-        </div>
-        <div class="min-w-0 text-center">
+        <button type="button" onclick="switchView('library', 'Pendiente')" class="min-w-0 text-center bg-charcoal border border-white/10 hover:border-ambermuted/50 rounded-2xl py-3 px-2 transition-colors group">
+          <div class="font-serif text-xl sm:text-2xl text-cream group-hover:text-ambermuted transition-colors">${pendingCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted mt-0.5">Pendientes</div>
+        </button>
+        <button type="button" onclick="switchView('library', 'En curso')" class="min-w-0 text-center bg-charcoal border border-white/10 hover:border-ambermuted/50 rounded-2xl py-3 px-2 transition-colors group">
           <div class="font-serif text-xl sm:text-2xl text-ambermuted">${activeCount}</div>
-          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">${activeLabel}</div>
-        </div>
-        <div class="min-w-0 text-center">
-          <div class="font-serif text-xl sm:text-2xl text-cream/80">${doneCount}</div>
-          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">Completados</div>
-        </div>
-        <div class="min-w-0 text-center">
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted mt-0.5">${activeLabel}</div>
+        </button>
+        <button type="button" onclick="switchView('library', 'Completado')" class="min-w-0 text-center bg-charcoal border border-white/10 hover:border-ambermuted/50 rounded-2xl py-3 px-2 transition-colors group">
+          <div class="font-serif text-xl sm:text-2xl text-cream/85 group-hover:text-ambermuted transition-colors">${doneCount}</div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted mt-0.5">Completados</div>
+        </button>
+        <button type="button" onclick="switchView('library', 'SAFEPLACE')" class="min-w-0 text-center bg-charcoal border border-white/10 hover:border-ambermuted/50 rounded-2xl py-3 px-2 transition-colors group">
           <div class="font-serif text-xl sm:text-2xl text-ambermuted">${safeCount}</div>
-          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted">SafePlace</div>
-        </div>
+          <div class="text-[10px] sm:text-[11px] uppercase tracking-normal sm:tracking-wider leading-tight break-words text-muted mt-0.5">SafePlace</div>
+        </button>
       `;
 
       // Feed inteligente de recomendaciones tipo Pinterest
@@ -5096,7 +6125,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           <!-- Etiquetas (clicables para filtrar la Biblioteca; altura uniforme) -->
           <div class="flex flex-wrap items-center gap-1.5 min-h-[1.625rem]">
             ${visibleTags.length ? `
-              ${visibleTags.map(tag => `<button type="button" data-tag="${escapeAttr(tag)}" onclick="event.stopPropagation(); filterByTag(this.dataset.tag)" title="Filtrar biblioteca por #${escapeAttr(tag)}" class="text-[10px] px-2 py-0.5 rounded-md bg-obsidian text-cream/80 border border-white/10 hover:border-ambermuted/60 hover:text-ambermuted transition-colors cursor-pointer">#${escapeHTML(tag)}</button>`).join('')}
+              ${visibleTags.map(tag => renderTagChipHTML(tag, { variant: 'card' })).join('')}
               ${extraTags > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-obsidian text-muted/70 border border-white/10">+${extraTags}</span>` : ''}
             ` : `<span class="text-[10px] px-2.5 py-0.5 rounded-md bg-obsidian/40 text-muted/50 border border-dashed border-white/10 italic">Sin etiquetas</span>`}
           </div>
@@ -5770,7 +6799,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
       if (!tmdbKey || !tmdbId) return null;
       const useLang = lang === 'both' ? 'en-US' : (lang || 'en-US');
-      const d = await tmdbFetchJson(`/tv/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits,external_ids`, tmdbKey);
+      const d = await tmdbFetchJson(`/tv/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits,external_ids,keywords`, tmdbKey);
       if (!d) return null;
       let creators = Array.isArray(d.created_by) ? d.created_by.map(c => c && c.name).filter(Boolean) : [];
       if (creators.length === 0 && d.credits && Array.isArray(d.credits.crew)) {
@@ -5799,6 +6828,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const rating = d.vote_average ? `★ ${Number(d.vote_average).toFixed(1)} TMDB` : '';
       const genres = Array.isArray(d.genres) ? d.genres.map(g => g.name).filter(Boolean) : [];
       const credits = extractTmdbCredits(rawCredits, { isSeries: true, createdBy: d.created_by || [] });
+      const rawKws = (d.keywords && Array.isArray(d.keywords.results)) ? d.keywords.results : [];
+      const tmdbKeywords = rawKws.map(k => String(k && k.name || '').toLowerCase().trim()).filter(Boolean);
 
       return {
         title: d.name || d.original_name || '',
@@ -5811,7 +6842,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         credits,
         tmdbId: String(tmdbId),
         imdbId: String(d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || '').trim(),
-        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : ''
+        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : '',
+        backdropUrl: d.backdrop_path ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}` : '',
+        tmdbKeywords
       };
     }
 
@@ -5819,7 +6852,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
       if (!tmdbKey || !tmdbId) return null;
       const useLang = lang === 'both' ? 'en-US' : (lang || 'en-US');
-      const d = await tmdbFetchJson(`/movie/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits,external_ids`, tmdbKey);
+      const d = await tmdbFetchJson(`/movie/${tmdbId}?language=${encodeURIComponent(useLang)}&append_to_response=credits,external_ids,keywords`, tmdbKey);
       if (!d) return null;
       const directors = ((d.credits && d.credits.crew) || [])
         .filter(c => c.job === 'Director' && c.name)
@@ -5829,6 +6862,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const rating = d.vote_average ? `★ ${Number(d.vote_average).toFixed(1)} TMDB` : '';
       const genres = Array.isArray(d.genres) ? d.genres.map(g => g.name).filter(Boolean) : [];
       const credits = extractTmdbCredits(d.credits, { isSeries: false });
+      const rawKws = (d.keywords && Array.isArray(d.keywords.keywords)) ? d.keywords.keywords : [];
+      const tmdbKeywords = rawKws.map(k => String(k && k.name || '').toLowerCase().trim()).filter(Boolean);
 
       let saga = '';
       let sagaOrder = null;
@@ -5861,7 +6896,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         credits,
         tmdbId: String(tmdbId),
         imdbId: String(d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || '').trim(),
-        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : ''
+        coverUrl: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : '',
+        backdropUrl: d.backdrop_path ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}` : '',
+        tmdbKeywords
       };
     }
 
@@ -6355,12 +7392,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         credits: sug.credits ? normalizeCreditsModel(sug.credits) : null,
         imdbId: sug.imdbId ? String(sug.imdbId).trim() : '',
         tmdbId: sug.tmdbId ? String(sug.tmdbId).trim() : '',
-        coverUrl: sug.url || ''
+        coverUrl: sug.url || '',
+        backdropUrl: sug.backdropUrl || '',
+        tmdbKeywords: Array.isArray(sug.tmdbKeywords) ? sug.tmdbKeywords : []
       };
 
       const itemType = sug.isBook ? 'Libro' : (sug.isSeries ? 'Serie' : 'Película');
 
-      if (sug.tmdbId && (!details.author || !hasItemCredits(details.credits) || (!sug.isSeries && !details.saga) || !details.imdbId)) {
+      if (sug.tmdbId && (!details.author || !hasItemCredits(details.credits) || (!sug.isSeries && !details.saga) || !details.imdbId || !details.backdropUrl || details.tmdbKeywords.length === 0)) {
         try {
           const tmdbDet = sug.isSeries
             ? await fetchTmdbSeriesDetailsById(sug.tmdbId, sug.lang || state.apiConfig.movieLang)
@@ -6378,7 +7417,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               credits: hasItemCredits(tmdbDet.credits) ? tmdbDet.credits : details.credits,
               imdbId: tmdbDet.imdbId || details.imdbId,
               tmdbId: tmdbDet.tmdbId || details.tmdbId,
-              coverUrl: tmdbDet.coverUrl || details.coverUrl
+              coverUrl: tmdbDet.coverUrl || details.coverUrl,
+              backdropUrl: tmdbDet.backdropUrl || details.backdropUrl,
+              tmdbKeywords: (tmdbDet.tmdbKeywords && tmdbDet.tmdbKeywords.length) ? tmdbDet.tmdbKeywords : details.tmdbKeywords
             };
           }
         } catch (e) {}
@@ -6445,6 +7486,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
       if (sug.imdbId) modalDraftImdbId = String(sug.imdbId).trim();
       if (sug.tmdbId) modalDraftTmdbId = String(sug.tmdbId).trim();
+      if (sug.backdropUrl) modalDraftBackdropUrl = String(sug.backdropUrl).trim();
       updateModalDuplicateWarning();
 
       const autoFillChecked = document.getElementById('cover-autofill-meta')?.checked;
@@ -6472,6 +7514,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (!details) return;
       if (details.imdbId) modalDraftImdbId = String(details.imdbId).trim();
       if (details.tmdbId) modalDraftTmdbId = String(details.tmdbId).trim();
+      if (details.backdropUrl) modalDraftBackdropUrl = String(details.backdropUrl).trim();
+      if (Array.isArray(details.tmdbKeywords) && details.tmdbKeywords.length) {
+        modalDraftTmdbKeywords = details.tmdbKeywords;
+      }
       if (!document.getElementById('item-cover-url').value.trim() && details.coverUrl) {
         document.getElementById('item-cover-url').value = details.coverUrl;
         onManualCoverInput();
@@ -6778,6 +7824,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
               url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
+              backdropUrl: m.backdrop_path ? `https://image.tmdb.org/t/p/w1280${m.backdrop_path}` : '',
               label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || effectiveQuery,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
@@ -6800,6 +7847,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             const dateStr = isSeries ? m.first_air_date : m.release_date;
             results.push({
               url: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
+              backdropUrl: m.backdrop_path ? `https://image.tmdb.org/t/p/w1280${m.backdrop_path}` : '',
               label: (isSeries ? (m.name || m.original_name) : (m.title || m.original_title)) || effectiveQuery,
               sub: dateStr ? String(dateStr).slice(0, 4) : '',
               source: `TMDB (${l.slice(0, 2).toUpperCase()})`,
@@ -7270,25 +8318,28 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (modalSelectedTags.length === 0) {
           selectedBox.innerHTML = `<span class="text-[11px] text-muted/55 italic">Aún no has añadido etiquetas a esta obra.</span>`;
         } else {
-          selectedBox.innerHTML = modalSelectedTags.map(tag => `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-ambermuted/15 border border-ambermuted/50 text-cream">
-              <span>#${escapeHTML(tag)}</span>
-              <button type="button" data-tag="${escapeAttr(tag)}" onclick="removeTagFromModal(this.dataset.tag)"
-                title="Quitar etiqueta" class="text-muted hover:text-cream rounded p-0.5 hover:bg-white/10 transition-colors leading-none">
-                <i data-lucide="x" class="w-3 h-3"></i>
-              </button>
-            </span>
-          `).join('');
+          selectedBox.innerHTML = modalSelectedTags.map(tag => renderTagChipHTML(tag, { variant: 'modal-selected' })).join('');
         }
       }
 
       if (existingBox) {
         const catalog = getAllExistingTagsCatalog();
-        const filtered = filterNorm
-          ? catalog.filter(t => normalizeText(t.name).includes(filterNorm))
-          : catalog;
+        const specialKeys = new Set(MOMENTS_CATALOG.map(m => normalizeTagKey(m.tag)));
+        const countByKey = new Map(catalog.map(t => [normalizeTagKey(t.name), t.count]));
 
-        const exactExists = filterRaw && catalog.some(t => t.name.toLowerCase() === filterRaw.replace(/^#+/, '').toLowerCase());
+        const specialMoments = filterNorm
+          ? MOMENTS_CATALOG.filter(m => normalizeText(m.tag).includes(filterNorm) || normalizeText(m.name).includes(filterNorm))
+          : MOMENTS_CATALOG;
+
+        const regularCatalog = catalog.filter(t => !specialKeys.has(normalizeTagKey(t.name)));
+        const filteredRegular = filterNorm
+          ? regularCatalog.filter(t => normalizeText(t.name).includes(filterNorm))
+          : regularCatalog;
+
+        const exactExists = filterRaw && (
+          catalog.some(t => t.name.toLowerCase() === filterRaw.replace(/^#+/, '').toLowerCase()) ||
+          MOMENTS_CATALOG.some(m => normalizeTagKey(m.tag) === normalizeTagKey(filterRaw))
+        );
         const createBtnHtml = (filterRaw && !exactExists && !isTagSelectedInModal(filterRaw.replace(/^#+/, '')))
           ? `
             <button type="button" onclick="addTagFromInput()"
@@ -7300,25 +8351,32 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           : '';
 
         if (hintEl) {
-          hintEl.textContent = catalog.length ? `${filtered.length} de ${catalog.length}` : '';
+          hintEl.textContent = catalog.length ? `${filteredRegular.length + specialMoments.length} disponibles` : `${specialMoments.length} especiales`;
         }
 
-        if (filtered.length === 0 && !createBtnHtml) {
+        const specialBlockHTML = specialMoments.length ? `
+          <div class="w-full pb-2 mb-1 border-b border-white/5 space-y-1.5">
+            <span class="block text-[9px] uppercase tracking-[0.16em] text-ambermuted/90 font-semibold">Etiquetas de Temporada y Especiales</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${specialMoments.map(m => renderTagChipHTML(m.tag, {
+                variant: 'modal-picker',
+                active: isTagSelectedInModal(m.tag),
+                count: countByKey.get(normalizeTagKey(m.tag)) || 0
+              })).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const regularHTML = filteredRegular.map(t => renderTagChipHTML(t.name, {
+          variant: 'modal-picker',
+          active: isTagSelectedInModal(t.name),
+          count: t.count
+        })).join('');
+
+        if (!specialBlockHTML && !regularHTML && !createBtnHtml) {
           existingBox.innerHTML = `<span class="text-[11px] text-muted/55 italic">No hay etiquetas existentes que coincidan.</span>`;
         } else {
-          existingBox.innerHTML = createBtnHtml + filtered.map(t => {
-            const active = isTagSelectedInModal(t.name);
-            return `
-              <button type="button" data-tag="${escapeAttr(t.name)}" onclick="toggleExistingTagInModal(this.dataset.tag)"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition-all ${active
-                  ? 'bg-ambermuted/20 border-ambermuted/60 text-cream font-medium'
-                  : 'bg-charcoal border-white/10 text-muted hover:text-cream hover:border-ambermuted/40'}">
-                <i data-lucide="${active ? 'check' : 'plus'}" class="w-3 h-3 ${active ? 'text-ambermuted' : 'text-muted/70'}"></i>
-                <span>#${escapeHTML(t.name)}</span>
-                <span class="text-[10px] px-1.5 py-0.2 rounded bg-obsidian/80 text-muted/80">${t.count}</span>
-              </button>
-            `;
-          }).join('');
+          existingBox.innerHTML = specialBlockHTML + createBtnHtml + regularHTML;
         }
       }
       lucide.createIcons();
@@ -7344,6 +8402,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     let modalDraftCredits = null;
     let modalDraftImdbId = '';
     let modalDraftTmdbId = '';
+    let modalDraftBackdropUrl = '';
+    let modalDraftTmdbKeywords = [];
 
     function findDuplicateItem(candidate, excludeId = null) {
       if (!candidate) return null;
@@ -7426,6 +8486,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       modalDraftTmdbId = existingItem
         ? String(existingItem.tmdbId || '').trim()
         : (prefill && prefill.tmdbId ? String(prefill.tmdbId).trim() : '');
+      modalDraftBackdropUrl = existingItem
+        ? String(existingItem.backdropUrl || '').trim()
+        : (prefill && prefill.backdropUrl ? String(prefill.backdropUrl).trim() : '');
+      modalDraftTmdbKeywords = existingItem && Array.isArray(existingItem.tmdbKeywords)
+        ? [...existingItem.tmdbKeywords]
+        : (prefill && Array.isArray(prefill.tmdbKeywords) ? [...prefill.tmdbKeywords] : []);
       const activeType = getActiveType();
       const targetType = existingItem ? existingItem.type : ((prefill && prefill.type) || activeType);
       populateSectorSelects(targetType);
@@ -7520,6 +8586,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             if (det.credits && hasItemCredits(det.credits)) {
               modalDraftCredits = normalizeCreditsModel(det.credits);
             }
+            if (det.backdropUrl) modalDraftBackdropUrl = String(det.backdropUrl).trim();
+            if (Array.isArray(det.tmdbKeywords) && det.tmdbKeywords.length) {
+              modalDraftTmdbKeywords = det.tmdbKeywords;
+            }
             const inferredSector = inferBestSector(det, targetType);
             const sectorSel = document.getElementById('item-sector');
             if (inferredSector && sectorSel && getSectorsForType(targetType).includes(inferredSector)) {
@@ -7575,6 +8645,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         id: id || Date.now().toString(),
         imdbId: modalDraftImdbId || (existingItem ? (existingItem.imdbId || '') : ''),
         tmdbId: modalDraftTmdbId || (existingItem ? (existingItem.tmdbId || '') : ''),
+        backdropUrl: modalDraftBackdropUrl || (existingItem ? (existingItem.backdropUrl || '') : ''),
+        tmdbKeywords: modalDraftTmdbKeywords.length ? modalDraftTmdbKeywords : (existingItem && Array.isArray(existingItem.tmdbKeywords) ? existingItem.tmdbKeywords : []),
         title: document.getElementById('item-title').value.trim(),
         author: document.getElementById('item-author').value.trim(),
         type: itemTypeVal,
@@ -7638,6 +8710,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderLibrary();
       if (!document.getElementById('view-detail').classList.contains('hidden')) renderDetailView();
       if (!document.getElementById('view-person').classList.contains('hidden')) renderPersonView();
+      if (!document.getElementById('view-collection').classList.contains('hidden')) renderCollectionView();
     }
 
     let lastDeletedSnapshot = null;
@@ -7734,6 +8807,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
       if (!document.getElementById('view-person').classList.contains('hidden')) {
         renderPersonView({ skipIcons: true });
+      }
+      if (!document.getElementById('view-collection').classList.contains('hidden')) {
+        renderCollectionView({ skipIcons: true });
       }
       lucide.createIcons();
     }
@@ -8170,6 +9246,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       renderApiConfigFields();
       renderSupabaseConfigFields();
       renderSettingsSectors();
+      renderSettingsCalendar();
       const statusEl = document.getElementById('autofill-status');
       if (statusEl) statusEl.classList.add('hidden');
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -8177,6 +9254,69 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (focusSection === 'apis') {
         const el = document.getElementById('cfg-tmdb-key');
         if (el) setTimeout(() => el.focus(), 60);
+      }
+    }
+
+    function previewMomentFromSettings(momentId) {
+      setMomentOverride(momentId, { silent: false });
+      closeSettingsModal();
+      switchView('home', null, { resetScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function filterBySpecialTagFromSettings(tag) {
+      closeSettingsModal();
+      filterByTag(tag);
+    }
+
+    function renderSettingsCalendar() {
+      const sel = document.getElementById('settings-moment-select');
+      const badge = document.getElementById('settings-moment-active-badge');
+      const listEl = document.getElementById('settings-calendar-list');
+      const todayId = getDateActiveMomentId();
+      const activeId = getActiveMomentId();
+
+      if (sel) {
+        sel.innerHTML = buildMomentSelectOptionsHTML(state.momentOverride);
+      }
+      if (badge) {
+        const activeMoment = getMomentById(activeId);
+        badge.textContent = state.momentOverride === 'auto'
+          ? `Automático · ${activeMoment.name}`
+          : `Vista previa · ${activeMoment.name}`;
+      }
+      if (listEl) {
+        const ordered = [...MOMENTS_CATALOG].sort((a, b) => (a.calendarOrder || 0) - (b.calendarOrder || 0));
+        listEl.innerHTML = ordered.map(m => {
+          const isToday = m.id === todayId;
+          const isPreviewing = state.momentOverride === m.id;
+          return `
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-obsidian/65 border ${isToday ? 'border-ambermuted/50' : 'border-white/10'} rounded-xl px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 bg-charcoal" style="${m.badgeStyle}">
+                  ${m.iconSvg}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-semibold text-cream truncate">${escapeHTML(m.name)}</span>
+                    ${m.kind === 'event' ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface border border-white/10 text-muted">Especial</span>` : ''}
+                    ${isToday ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-ambermuted/20 border border-ambermuted/50 text-ambermuted font-semibold">Activo hoy</span>` : ''}
+                  </div>
+                  <p class="text-[10px] text-muted mt-0.5">${escapeHTML(m.dateLabel)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${renderTagChipHTML(m.tag, { variant: 'calendar' })}
+                <button type="button" onclick="previewMomentFromSettings('${m.id}')"
+                  class="px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${isPreviewing
+                    ? 'bg-ambermuted text-obsidian border-ambermuted'
+                    : 'bg-surface hover:bg-ambermuted hover:text-obsidian border-white/10 text-cream'}">
+                  ${isPreviewing ? 'Activo' : 'Ver'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
     }
 
@@ -8901,14 +10041,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           return;
         }
 
-        if (state.currentView === 'detail' || state.currentView === 'person') {
-          const panelId = state.currentView === 'person' ? 'view-person' : 'view-detail';
+        if (state.currentView === 'detail' || state.currentView === 'person' || state.currentView === 'collection') {
+          const panelId = state.currentView === 'person'
+            ? 'view-person'
+            : (state.currentView === 'collection' ? 'view-collection' : 'view-detail');
           const detailEl = document.getElementById(panelId);
           if (!detailEl || detailEl.classList.contains('hidden')) {
             tracking = false;
             return;
           }
-          gestureMode = state.currentView; // 'detail' | 'person'
+          gestureMode = state.currentView; // 'detail' | 'person' | 'collection'
           viewportWidth = detailEl.clientWidth || window.innerWidth || 375;
           currentDetailPx = 0;
         } else if (state.currentView === 'home' || state.currentView === 'library') {
@@ -8959,7 +10101,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
           if (dx > 6 && dx > Math.abs(dy) * 1.15) {
             lockedAxis = 'x';
-            const panelId = gestureMode === 'person' ? 'view-person' : 'view-detail';
+            const panelId = gestureMode === 'person'
+              ? 'view-person'
+              : (gestureMode === 'collection' ? 'view-collection' : 'view-detail');
             const detailEl = document.getElementById(panelId);
             if (detailEl) {
               detailEl.classList.add('detail-swiping');
@@ -8974,7 +10118,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           }
         }
 
-        if (lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person')) {
+        if (lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person' || gestureMode === 'collection')) {
           e.preventDefault();
           currentDetailPx = dx > 0 ? Math.min(viewportWidth, dx) : 0;
           if (rafId === null) {
@@ -8982,7 +10126,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             rafId = requestAnimationFrame(() => {
               rafId = null;
               if (!tracking || gestureMode !== activeMode) return;
-              const panelId = activeMode === 'person' ? 'view-person' : 'view-detail';
+              const panelId = activeMode === 'person'
+                ? 'view-person'
+                : (activeMode === 'collection' ? 'view-collection' : 'view-detail');
               const detailEl = document.getElementById(panelId);
               if (detailEl) {
                 detailEl.style.animation = 'none';
@@ -9024,9 +10170,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           return;
         }
 
-        // Volver atrás en la Ficha (#view-detail) o Persona (#view-person)
-        if ((mode === 'detail' || mode === 'person') && axis === 'x') {
-          const panelId = mode === 'person' ? 'view-person' : 'view-detail';
+        // Volver atrás en la Ficha (#view-detail), Persona (#view-person) o Colección (#view-collection)
+        if ((mode === 'detail' || mode === 'person' || mode === 'collection') && axis === 'x') {
+          const panelId = mode === 'person'
+            ? 'view-person'
+            : (mode === 'collection' ? 'view-collection' : 'view-detail');
           const detailEl = document.getElementById(panelId);
           if (!detailEl) return;
 
@@ -9039,7 +10187,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (shouldClose) {
             isAnimating = true;
             clearTimeout(settleTimer);
-            const targetView = state.previousView === 'home' ? 'home' : 'library';
 
             detailEl.style.pointerEvents = 'none';
             detailEl.style.transition = 'none';
@@ -9055,6 +10202,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               resetDetailStyles(detailEl);
               isAnimating = false;
               if (mode === 'person') closePersonView();
+              else if (mode === 'collection') closeCollectionView();
               else closeDetailView();
             }, 270);
           } else {
@@ -9066,8 +10214,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       document.addEventListener('touchend', finishGesture, { passive: true });
       document.addEventListener('touchcancel', () => {
         cancelPendingFrame();
-        if (tracking && lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person')) {
-          const panelId = gestureMode === 'person' ? 'view-person' : 'view-detail';
+        if (tracking && lockedAxis === 'x' && (gestureMode === 'detail' || gestureMode === 'person' || gestureMode === 'collection')) {
+          const panelId = gestureMode === 'person'
+            ? 'view-person'
+            : (gestureMode === 'collection' ? 'view-collection' : 'view-detail');
           tracking = false;
           lockedAxis = null;
           gestureMode = null;
@@ -9494,6 +10644,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (isModalOpen('item-modal')) {
             e.preventDefault();
             closeItemModal();
+            return;
+          }
+          if (state.currentView === 'collection') {
+            e.preventDefault();
+            closeCollectionView();
             return;
           }
           if (state.currentView === 'person') {
