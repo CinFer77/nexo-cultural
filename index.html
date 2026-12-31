@@ -431,6 +431,17 @@
       min-height: calc(100vh - 4rem);
       min-height: calc(100svh - 4rem);
     }
+    @keyframes heroProgressFill {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .hero-thumb-progress {
+      transform-origin: left center;
+      animation: heroProgressFill 9s linear forwards;
+    }
+    #home-hero.hero-paused .hero-thumb-progress {
+      animation-play-state: paused;
+    }
     @keyframes momentFall {
       0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
       10% { opacity: var(--p-op, 0.78); }
@@ -873,17 +884,17 @@
       </div>
 
       <!-- Switcher / Portal de Dimensión (Literatura ↔ Cine ↔ Series) -->
-      <div class="relative flex items-center bg-charcoal p-1 rounded-full border border-white/10 shadow-inner flex-1 min-w-0 max-w-[225px] sm:flex-none sm:w-[290px]" role="group" aria-label="Cambiar dimensión">
+      <div class="relative flex items-center bg-charcoal p-1 rounded-full border border-white/10 shadow-inner flex-1 min-w-0 max-w-[245px] sm:flex-none sm:w-[320px]" role="group" aria-label="Cambiar dimensión">
         <div class="dim-pill-indicator shadow-sm"></div>
-        <button onclick="setDimension('Literatura', false, this)" id="dim-btn-lit" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-obsidian">
+        <button onclick="setDimension('Literatura', false, this)" id="dim-btn-lit" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-obsidian">
           <i data-lucide="book-open" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
           <span class="truncate">Libros</span>
         </button>
-        <button onclick="setDimension('Cine', false, this)" id="dim-btn-cine" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
+        <button onclick="setDimension('Cine', false, this)" id="dim-btn-cine" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
           <i data-lucide="clapperboard" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
           <span class="truncate">Cine</span>
         </button>
-        <button onclick="setDimension('Series', false, this)" id="dim-btn-series" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
+        <button onclick="setDimension('Series', false, this)" id="dim-btn-series" class="relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream">
           <i data-lucide="tv" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
           <span class="truncate">Series</span>
         </button>
@@ -901,6 +912,9 @@
 
       <!-- Acciones Rápidas -->
       <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button id="btn-global-search" onclick="openQuickSearchModal()" title="Búsqueda rápida (/)" aria-label="Búsqueda rápida" class="p-2 rounded-full text-muted hover:text-cream hover:bg-surface border border-transparent hover:border-white/10 transition-colors">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
         <button onclick="openStatsModal()" title="Estadísticas" aria-label="Estadísticas" class="p-2 rounded-full text-muted hover:text-cream hover:bg-surface border border-transparent hover:border-white/10 transition-colors">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
         </button>
@@ -1525,7 +1539,7 @@
                 <button type="button" id="btn-autofill-all-imdb" onclick="autoFillMissingImdbIds()"
                   class="flex items-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-medium text-cream transition-colors">
                   <i data-lucide="link-2" class="w-3.5 h-3.5 text-ambermuted"></i>
-                  <span>Completar enlaces IMDb faltantes</span>
+                  <span>Completar IMDb y fondos</span>
                 </button>
               </div>
             </div>
@@ -1807,6 +1821,33 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       <div id="stats-modal-body" class="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-6">
         <!-- Renderizado dinámicamente por renderStatsModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Búsqueda Rápida Global (Command Palette) -->
+  <div id="quick-search-modal" class="modal-backdrop fixed inset-0 z-[72] hidden backdrop-blur-sm flex items-start justify-center pt-[8vh] sm:pt-[12vh] px-4">
+    <div class="bg-charcoal border border-white/15 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/10 bg-obsidian/70">
+        <i data-lucide="search" class="w-4 h-4 text-ambermuted shrink-0"></i>
+        <input type="text" id="quick-search-input" autocomplete="off"
+          oninput="renderQuickSearchResults()" onkeydown="onQuickSearchKeyDown(event)"
+          placeholder="Buscar obras, directores, autores, actores o etiquetas..."
+          class="flex-1 min-w-0 bg-transparent text-sm text-cream placeholder:text-muted/60 focus:outline-none">
+        <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-surface border border-white/10 text-[10px] text-muted font-mono">ESC</kbd>
+        <button type="button" onclick="closeQuickSearchModal()" aria-label="Cerrar búsqueda rápida"
+          class="p-1 rounded-full text-muted hover:text-cream hover:bg-surface transition-colors shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="quick-search-results" class="max-h-[60vh] overflow-y-auto p-2 space-y-2">
+        <!-- Renderizado dinámicamente por renderQuickSearchResults() -->
+      </div>
+
+      <div class="hidden sm:flex items-center justify-between px-4 py-2 border-t border-white/5 bg-obsidian/50 text-[10px] text-muted">
+        <span>Busca en todo el Nexo (Libros, Cine y Series)</span>
+        <span>↑ ↓ navegar · Enter abrir · Esc cerrar</span>
       </div>
     </div>
   </div>
@@ -2575,6 +2616,59 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
     let lastHeroItems = [];
     const heroBackdropFetchAttempted = new Set();
+    const HERO_AUTOPLAY_MS = 9000;
+    let heroAutoplayTimer = null;
+    let heroAutoplayHoverBound = false;
+    let heroHoverPaused = false;
+    let heroAutoplayRemainingMs = HERO_AUTOPLAY_MS;
+    let heroAutoplayStartedAt = 0;
+
+    function stopHeroAutoplayTimer() {
+      if (heroAutoplayTimer !== null) {
+        clearTimeout(heroAutoplayTimer);
+        heroAutoplayTimer = null;
+      }
+    }
+
+    function scheduleHeroAutoplay(delayMs = HERO_AUTOPLAY_MS) {
+      stopHeroAutoplayTimer();
+      if (lastHeroItems.length <= 1 || heroHoverPaused) return;
+      heroAutoplayRemainingMs = Math.max(250, delayMs);
+      heroAutoplayStartedAt = Date.now();
+      heroAutoplayTimer = setTimeout(() => {
+        heroAutoplayTimer = null;
+        if (state.currentView === 'home' && lastHeroItems.length > 1 && !hasAnyModalOpen() && !heroHoverPaused) {
+          state.heroActiveIndex = (state.heroActiveIndex + 1) % lastHeroItems.length;
+          renderHomeHero();
+          lucide.createIcons();
+        } else {
+          scheduleHeroAutoplay(HERO_AUTOPLAY_MS);
+        }
+      }, heroAutoplayRemainingMs);
+    }
+
+    function ensureHeroHoverPauseBinding() {
+      if (heroAutoplayHoverBound) return;
+      const heroContainer = document.getElementById('home-hero');
+      if (!heroContainer) return;
+      heroAutoplayHoverBound = true;
+      heroContainer.addEventListener('mouseenter', () => {
+        heroHoverPaused = true;
+        heroContainer.classList.add('hero-paused');
+        if (heroAutoplayTimer !== null) {
+          const elapsed = Date.now() - heroAutoplayStartedAt;
+          heroAutoplayRemainingMs = Math.max(400, heroAutoplayRemainingMs - elapsed);
+          stopHeroAutoplayTimer();
+        }
+      });
+      heroContainer.addEventListener('mouseleave', () => {
+        heroHoverPaused = false;
+        heroContainer.classList.remove('hero-paused');
+        if (lastHeroItems.length > 1) {
+          scheduleHeroAutoplay(heroAutoplayRemainingMs);
+        }
+      });
+    }
 
     async function fetchBackdropForHeroItem(item) {
       if (!item || item.type === 'Libro' || item.backdropUrl) return;
@@ -2633,6 +2727,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function selectHeroItem(idx) {
       if (idx < 0 || idx >= lastHeroItems.length) return;
       state.heroActiveIndex = idx;
+      heroAutoplayRemainingMs = HERO_AUTOPLAY_MS;
       renderHomeHero();
       lucide.createIcons();
     }
@@ -2640,6 +2735,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function renderHomeHero() {
       const container = document.getElementById('home-hero');
       if (!container) return;
+      ensureHeroHoverPauseBinding();
 
       const activeMomentId = getActiveMomentId();
       const { moment, items, isFallback } = getItemsForMoment(activeMomentId, 5);
@@ -2648,6 +2744,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const heroShellCls = 'hero-full-height w-screen relative left-1/2 -translate-x-1/2 -mt-6 sm:-mt-10 rounded-none border-x-0 border-t-0 border-b border-white/10 overflow-hidden shadow-2xl bg-obsidian flex flex-col justify-between';
 
       if (items.length === 0) {
+        stopHeroAutoplayTimer();
         container.innerHTML = `
           <div class="${heroShellCls}">
             <div class="absolute inset-0 pointer-events-none" style="background: ${moment.heroTint};"></div>
@@ -2662,7 +2759,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                 ${buildMomentSelectOptionsHTML(state.momentOverride)}
               </select>
             </div>
-            <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8 sm:pb-12 pt-10">
+            <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 pt-10">
               <div class="max-w-xl space-y-3">
                 <h2 class="font-serif text-3xl sm:text-5xl text-cream">Tu vitrina de ${escapeHTML(state.dimension)}</h2>
                 <p class="text-sm text-muted">Añade tu primera obra en ${escapeHTML(state.dimension)} para inaugurar este escaparate cinematográfico.</p>
@@ -2740,7 +2837,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           </div>
 
           <!-- Zona inferior: Info destacada (+ portada vertical en Literatura) a la izquierda + 5 portadas 2:3 a la derecha -->
-          <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-9 pt-8 sm:pt-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-24 lg:pb-9 pt-8 sm:pt-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div class="${isLitMode ? 'flex flex-col sm:flex-row items-start sm:items-end gap-5 max-w-2xl min-w-0' : 'max-w-2xl space-y-3 min-w-0'}">
               ${isLitMode ? `
                 <div onclick="openItemDetail('${activeItem.id}')" title="Ver ficha de ${escapeAttr(activeItem.title)}"
@@ -2819,6 +2916,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                           <span class="text-[8px] text-cream/85 line-clamp-3 leading-tight">${escapeHTML(it.title)}</span>
                         </div>
                       `}
+                      ${isAct ? `
+                        <span class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/50 overflow-hidden">
+                          <span class="hero-thumb-progress block w-full h-full bg-ambermuted"></span>
+                        </span>
+                      ` : ''}
                     </button>
                   `;
                 }).join('')}
@@ -2835,6 +2937,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             fetchBackdropForHeroItem(it);
           }
         });
+      }
+
+      // Rotación automática suave cada 9 segundos
+      if (items.length > 1) {
+        scheduleHeroAutoplay(HERO_AUTOPLAY_MS);
+      } else {
+        stopHeroAutoplayTimer();
       }
     }
 
@@ -3331,8 +3440,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           mobDimBtn.setAttribute('aria-label', nextDimLabel);
         }
 
-        const activeBtnCls = 'relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-obsidian';
-        const idleBtnCls = 'relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream';
+        const activeBtnCls = 'relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-obsidian';
+        const idleBtnCls = 'relative z-10 w-1/3 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition-colors text-muted hover:text-cream';
         const btnLit = document.getElementById('dim-btn-lit');
         const btnCine = document.getElementById('dim-btn-cine');
         const btnSeries = document.getElementById('dim-btn-series');
@@ -4703,9 +4812,12 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         return;
       }
 
-      const targets = state.items.filter(i => (i.type === 'Película' || i.type === 'Serie') && !extractImdbId(i.imdbId));
+      const targets = state.items.filter(i =>
+        (i.type === 'Película' || i.type === 'Serie') &&
+        (!extractImdbId(i.imdbId) || !i.backdropUrl)
+      );
       if (targets.length === 0) {
-        showToast('Todas tus películas y series ya tienen enlace IMDb');
+        showToast('Todas tus películas y series ya tienen enlace IMDb y fondo');
         return;
       }
 
@@ -4716,37 +4828,82 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (coversBtn) coversBtn.disabled = true;
       if (statusEl) {
         statusEl.classList.remove('hidden');
-        statusEl.textContent = `Buscando enlaces IMDb (0/${targets.length})...`;
+        statusEl.textContent = `Completando IMDb y fondos (0/${targets.length})...`;
       }
 
-      let found = 0;
+      let updatedCount = 0;
       for (let idx = 0; idx < targets.length; idx++) {
         const item = targets[idx];
+        const hadImdb = Boolean(extractImdbId(item.imdbId));
+        const hadBackdrop = Boolean(item.backdropUrl);
+        let itemUpdated = false;
+
         if (statusEl) {
-          statusEl.textContent = `Buscando IMDb ${idx + 1}/${targets.length}: "${item.title}"...`;
+          statusEl.textContent = `Completando ${idx + 1}/${targets.length}: "${item.title}"...`;
         }
-        const resolved = await resolveImdbIdForItem(item, { force: true, skipSave: true });
-        if (resolved) {
-          found++;
+
+        if (!hadImdb) {
+          const resolved = await resolveImdbIdForItem(item, { force: true, skipSave: true });
+          if (resolved) itemUpdated = true;
         }
+
+        // Si aún le falta backdropUrl y hay clave TMDB, descargarlo directamente por tmdbId o imdbId
+        if (!item.backdropUrl && tmdbKey) {
+          try {
+            const isSeries = item.type === 'Serie';
+            let backdropPath = '';
+            let discoveredTmdbId = '';
+
+            if (item.tmdbId) {
+              const endpoint = isSeries ? `/tv/${encodeURIComponent(item.tmdbId)}` : `/movie/${encodeURIComponent(item.tmdbId)}`;
+              const data = await tmdbFetchJson(endpoint, tmdbKey);
+              if (data && data.backdrop_path) backdropPath = data.backdrop_path;
+            } else if (extractImdbId(item.imdbId)) {
+              const data = await tmdbFetchJson(`/find/${encodeURIComponent(extractImdbId(item.imdbId))}?external_source=imdb_id`, tmdbKey);
+              const hit = isSeries
+                ? (data && Array.isArray(data.tv_results) && data.tv_results[0])
+                : (data && Array.isArray(data.movie_results) && data.movie_results[0]);
+              if (hit) {
+                if (hit.backdrop_path) backdropPath = hit.backdrop_path;
+                if (hit.id) discoveredTmdbId = String(hit.id);
+              }
+            }
+
+            if (backdropPath) {
+              item.backdropUrl = `https://image.tmdb.org/t/p/w1280${backdropPath}`;
+              if (discoveredTmdbId && !item.tmdbId) item.tmdbId = discoveredTmdbId;
+              item.updatedAt = Date.now();
+              itemUpdated = true;
+            }
+          } catch (e) {
+            // Continuar con el siguiente elemento
+          }
+        } else if (!hadBackdrop && item.backdropUrl) {
+          itemUpdated = true;
+        }
+
+        if (itemUpdated) updatedCount++;
+
         if (idx < targets.length - 1) {
           await new Promise(r => setTimeout(r, 250));
         }
       }
 
-      if (found > 0) {
+      if (updatedCount > 0) {
         saveState();
+        renderHomeHero();
         if (!document.getElementById('view-detail').classList.contains('hidden')) {
           renderDetailView();
         }
+        lucide.createIcons();
       }
 
       if (imdbBtn) imdbBtn.disabled = false;
       if (coversBtn) coversBtn.disabled = false;
 
-      const doneMsg = found > 0
-        ? `Se completaron ${found} de ${targets.length} enlaces IMDb.`
-        : 'No se encontraron nuevos enlaces IMDb automáticamente.';
+      const doneMsg = updatedCount > 0
+        ? `Se completaron IMDb/fondos en ${updatedCount} de ${targets.length} obras.`
+        : 'No se encontraron nuevos enlaces IMDb ni fondos automáticamente.';
       if (statusEl) statusEl.textContent = doneMsg;
       showToast(doneMsg);
     }
@@ -10913,8 +11070,258 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       return Boolean(el && !el.classList.contains('hidden'));
     }
 
+    /* =====================================================================
+       BUSCADOR RÁPIDO GLOBAL (Command Palette · #quick-search-modal)
+       ===================================================================== */
+    let quickSearchEntries = [];
+    let quickSearchActiveIdx = 0;
+
+    function openQuickSearchModal() {
+      closeMobileDimPicker();
+      const modal = document.getElementById('quick-search-modal');
+      const input = document.getElementById('quick-search-input');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      if (input) input.value = '';
+      quickSearchActiveIdx = 0;
+      renderQuickSearchResults();
+      lucide.createIcons();
+      if (input) {
+        requestAnimationFrame(() => {
+          input.focus();
+          input.select();
+        });
+      }
+    }
+
+    function closeQuickSearchModal() {
+      const modal = document.getElementById('quick-search-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function buildQuickSearchPeopleIndex() {
+      const map = new Map();
+      const register = (rawName, role, photo = '') => {
+        const name = String(rawName || '').trim();
+        if (!name) return;
+        const key = normalizeText(name);
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, { name, role, photo, count: 1, roles: new Set([role]) });
+        } else {
+          const entry = map.get(key);
+          entry.count++;
+          entry.roles.add(role);
+          if (!entry.photo && photo) entry.photo = photo;
+        }
+      };
+
+      state.items.forEach(item => {
+        const authorRole = item.type === 'Película' ? 'director' : (item.type === 'Libro' ? 'author' : 'all');
+        String(item.author || '').split(',').forEach(n => register(n, authorRole));
+        const cr = item.credits || {};
+        if (Array.isArray(cr.cast)) {
+          cr.cast.forEach(c => { if (c && c.name) register(c.name, 'actor', c.photo || ''); });
+        }
+        if (Array.isArray(cr.writers)) {
+          cr.writers.forEach(w => register(w, 'writer'));
+        }
+      });
+
+      return Array.from(map.values());
+    }
+
+    function activateQuickSearchResult(idx) {
+      const entry = quickSearchEntries[idx];
+      if (!entry) return;
+      closeQuickSearchModal();
+      if (entry.kind === 'item') {
+        openItemDetail(entry.id);
+      } else if (entry.kind === 'person') {
+        openPersonView(entry.name, entry.role || 'all');
+      }
+    }
+
+    function highlightQuickSearchActive() {
+      const container = document.getElementById('quick-search-results');
+      if (!container) return;
+      const buttons = container.querySelectorAll('[data-qs-idx]');
+      buttons.forEach(btn => {
+        const idx = Number(btn.dataset.qsIdx);
+        const isAct = idx === quickSearchActiveIdx;
+        btn.classList.toggle('bg-surface/90', isAct);
+        btn.classList.toggle('border-ambermuted/50', isAct);
+        btn.classList.toggle('border-transparent', !isAct);
+        if (isAct) {
+          btn.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+
+    function onQuickSearchKeyDown(e) {
+      if (e.key === 'ArrowDown') {
+        if (!quickSearchEntries.length) return;
+        e.preventDefault();
+        quickSearchActiveIdx = (quickSearchActiveIdx + 1) % quickSearchEntries.length;
+        highlightQuickSearchActive();
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        if (!quickSearchEntries.length) return;
+        e.preventDefault();
+        quickSearchActiveIdx = (quickSearchActiveIdx - 1 + quickSearchEntries.length) % quickSearchEntries.length;
+        highlightQuickSearchActive();
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (!quickSearchEntries.length) return;
+        e.preventDefault();
+        activateQuickSearchResult(quickSearchActiveIdx);
+      }
+    }
+
+    function renderQuickSearchResults() {
+      const container = document.getElementById('quick-search-results');
+      const input = document.getElementById('quick-search-input');
+      if (!container) return;
+
+      const rawQuery = (input && input.value || '').trim();
+      const normQuery = normalizeText(rawQuery);
+      quickSearchEntries = [];
+      quickSearchActiveIdx = 0;
+
+      let matchedItems = [];
+      let matchedPeople = [];
+
+      if (!normQuery) {
+        // Sin consulta: mostrar las 5 obras más recientes de todo el Nexo
+        matchedItems = [...state.items]
+          .sort((a, b) => (Number(b.updatedAt || b.addedAt) || 0) - (Number(a.updatedAt || a.addedAt) || 0))
+          .slice(0, 5);
+      } else {
+        matchedItems = state.items
+          .map(item => {
+            const tNorm = normalizeText(item.title);
+            const aNorm = normalizeText(item.author);
+            const sNorm = normalizeText(item.saga);
+            const tagsNorm = normalizeText((item.tags || []).join(' '));
+            let score = 0;
+            if (tNorm === normQuery) score = 100;
+            else if (tNorm.startsWith(normQuery)) score = 80;
+            else if (tNorm.includes(normQuery)) score = 60;
+            else if (sNorm.includes(normQuery)) score = 45;
+            else if (aNorm.includes(normQuery)) score = 35;
+            else if (tagsNorm.includes(normQuery)) score = 25;
+            return { item, score };
+          })
+          .filter(x => x.score > 0)
+          .sort((a, b) => (b.score - a.score) || ((Number(b.item.updatedAt || b.item.addedAt) || 0) - (Number(a.item.updatedAt || a.item.addedAt) || 0)))
+          .slice(0, 10)
+          .map(x => x.item);
+
+        matchedPeople = buildQuickSearchPeopleIndex()
+          .map(p => {
+            const pNorm = normalizeText(p.name);
+            let score = 0;
+            if (pNorm === normQuery) score = 100;
+            else if (pNorm.startsWith(normQuery)) score = 80;
+            else if (pNorm.includes(normQuery)) score = 50;
+            return { p, score };
+          })
+          .filter(x => x.score > 0)
+          .sort((a, b) => (b.score - a.score) || (b.p.count - a.p.count) || a.p.name.localeCompare(b.p.name, 'es'))
+          .slice(0, 6)
+          .map(x => x.p);
+      }
+
+      if (matchedItems.length === 0 && matchedPeople.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-xs text-muted">
+            No se encontraron obras ni personas para <strong class="text-cream">"${escapeHTML(rawQuery)}"</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const roleLabelMap = { director: 'Director', author: 'Autor', actor: 'Actor', writer: 'Guionista', all: 'Creador' };
+      let html = '';
+
+      if (matchedItems.length > 0) {
+        html += `
+          <div class="space-y-1">
+            <p class="px-2.5 pt-1 text-[10px] uppercase tracking-[0.16em] text-ambermuted/90 font-semibold">
+              ${normQuery ? `Obras (${matchedItems.length})` : 'Recientes en tu Nexo'}
+            </p>
+            ${matchedItems.map(item => {
+              const idx = quickSearchEntries.length;
+              quickSearchEntries.push({ kind: 'item', id: item.id });
+              const yearNum = extractFourDigitYear(item.meta);
+              const hasRate = hasItemRating(item);
+              const rateVal = hasRate ? getLatestRating(item) : null;
+              const isAct = idx === quickSearchActiveIdx;
+              return `
+                <button type="button" data-qs-idx="${idx}" onclick="activateQuickSearchResult(${idx})" onmouseenter="quickSearchActiveIdx=${idx}; highlightQuickSearchActive();"
+                  class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl border text-left transition-colors ${isAct ? 'bg-surface/90 border-ambermuted/50' : 'border-transparent hover:bg-surface/70'}">
+                  <div class="w-8 h-12 aspect-[2/3] shrink-0 rounded-md overflow-hidden border border-white/10 bg-obsidian">
+                    ${buildCoverHTML(item, 'text-[7px]')}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-cream truncate leading-snug">${escapeHTML(item.title)}</p>
+                    <p class="text-[11px] text-muted truncate mt-0.5">
+                      ${[item.author, yearNum ? String(yearNum) : ''].filter(Boolean).map(escapeHTML).join(' · ')}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${hasRate ? `<span class="text-[11px] font-semibold text-ambermuted">★ ${formatRatingNumber(rateVal)}</span>` : ''}
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-obsidian border border-white/10 text-muted">${escapeHTML(item.type)}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      if (matchedPeople.length > 0) {
+        html += `
+          <div class="space-y-1 ${matchedItems.length > 0 ? 'pt-2 border-t border-white/5' : ''}">
+            <p class="px-2.5 pt-1 text-[10px] uppercase tracking-[0.16em] text-ambermuted/90 font-semibold">
+              Personas (${matchedPeople.length})
+            </p>
+            ${matchedPeople.map(p => {
+              const idx = quickSearchEntries.length;
+              quickSearchEntries.push({ kind: 'person', name: p.name, role: p.role });
+              const photoUrl = p.photo ? `https://image.tmdb.org/t/p/w185${p.photo}` : '';
+              const roleStr = Array.from(p.roles).map(r => roleLabelMap[r] || 'Crédito').slice(0, 2).join(' · ');
+              const isAct = idx === quickSearchActiveIdx;
+              return `
+                <button type="button" data-qs-idx="${idx}" onclick="activateQuickSearchResult(${idx})" onmouseenter="quickSearchActiveIdx=${idx}; highlightQuickSearchActive();"
+                  class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl border text-left transition-colors ${isAct ? 'bg-surface/90 border-ambermuted/50' : 'border-transparent hover:bg-surface/70'}">
+                  <div class="w-8 h-8 rounded-full shrink-0 overflow-hidden bg-obsidian border border-white/10 flex items-center justify-center">
+                    ${photoUrl ? `
+                      <img src="${escapeAttr(photoUrl)}" alt="${escapeAttr(p.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover"
+                        onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                      <span class="hidden text-[10px] font-semibold text-ambermuted">${escapeHTML(getNameInitials(p.name))}</span>
+                    ` : `<span class="text-[10px] font-semibold text-ambermuted">${escapeHTML(getNameInitials(p.name))}</span>`}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-cream truncate leading-snug">${escapeHTML(p.name)}</p>
+                    <p class="text-[11px] text-muted truncate mt-0.5">${escapeHTML(roleStr)} · ${p.count} ${p.count === 1 ? 'obra' : 'obras'} en tu Nexo</p>
+                  </div>
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
     function hasAnyModalOpen() {
-      return isModalOpen('stats-modal') || isModalOpen('review-modal') || isModalOpen('settings-modal') || isModalOpen('item-modal');
+      return isModalOpen('quick-search-modal') || isModalOpen('stats-modal') || isModalOpen('review-modal') || isModalOpen('settings-modal') || isModalOpen('item-modal');
     }
 
     function isEditableElement(target) {
@@ -10926,6 +11333,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
     function initGlobalInteractions() {
       const modalClosers = [
+        ['quick-search-modal', closeQuickSearchModal],
         ['item-modal', closeItemModal],
         ['settings-modal', closeSettingsModal],
         ['review-modal', closeReviewModal],
@@ -10946,6 +11354,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           if (mobileDimPickerOpen) {
             e.preventDefault();
             closeMobileDimPicker();
+            return;
+          }
+          if (isModalOpen('quick-search-modal')) {
+            e.preventDefault();
+            closeQuickSearchModal();
             return;
           }
           if (isModalOpen('stats-modal')) {
@@ -11020,12 +11433,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
         if (e.key === '/') {
           e.preventDefault();
-          if (state.currentView !== 'library') switchView('library');
-          const searchInput = document.getElementById('filter-search');
-          if (searchInput) {
-            searchInput.focus();
-            searchInput.select();
-          }
+          openQuickSearchModal();
           return;
         }
 
