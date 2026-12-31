@@ -431,13 +431,13 @@
       0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
       10% { opacity: var(--p-op, 0.78); }
       88% { opacity: var(--p-op, 0.75); }
-      100% { transform: translate3d(var(--p-drift, 24px), 520px, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
+      100% { transform: translate3d(var(--p-drift, 24px), 650px, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
     }
     @keyframes momentRise {
       0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
       15% { opacity: var(--p-op, 0.82); }
       85% { opacity: var(--p-op, 0.68); }
-      100% { transform: translate3d(var(--p-drift, -18px), -500px, 0) scale(1.1); opacity: 0; }
+      100% { transform: translate3d(var(--p-drift, -18px), -620px, 0) scale(1.1); opacity: 0; }
     }
     @keyframes momentTwinkle {
       0%, 100% { opacity: 0.2; transform: translate3d(0, 0, 0) scale(0.85); }
@@ -707,7 +707,7 @@
     body[data-dimension="Series"] .star-empty { color: rgba(148, 163, 184, 0.24); }
   </style>
 </head>
-<body data-dimension="Literatura" class="min-h-screen flex flex-col selection:bg-ambermuted/30 selection:text-cream">
+<body data-dimension="Literatura" class="min-h-screen flex flex-col overflow-x-hidden selection:bg-ambermuted/30 selection:text-cream">
 
   <!-- Capa Atmosférica por Dimensión -->
   <div id="dimension-backdrop" aria-hidden="true">
@@ -1507,11 +1507,18 @@
               <button type="button" onclick="saveApiConfigFromModal()" class="bg-ambermuted text-obsidian hover:bg-cream px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">
                 Guardar APIs
               </button>
-              <button type="button" id="btn-autofill-all-covers" onclick="autoFillMissingCovers(false)"
-                class="flex items-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-medium text-cream transition-colors">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-ambermuted"></i>
-                <span>Completar portadas faltantes</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-autofill-all-covers" onclick="autoFillMissingCovers(false)"
+                  class="flex items-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-medium text-cream transition-colors">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-ambermuted"></i>
+                  <span>Completar portadas faltantes</span>
+                </button>
+                <button type="button" id="btn-autofill-all-imdb" onclick="autoFillMissingImdbIds()"
+                  class="flex items-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-medium text-cream transition-colors">
+                  <i data-lucide="link-2" class="w-3.5 h-3.5 text-ambermuted"></i>
+                  <span>Completar enlaces IMDb faltantes</span>
+                </button>
+              </div>
             </div>
             <p id="autofill-status" class="hidden text-[11px] text-ambermuted/90"></p>
           </div>
@@ -2656,7 +2663,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         target.updatedAt = Date.now();
         saveState({ skipCloudPush: false });
 
-        // Actualizar imagen del Hero y miniatura al instante sin parpadeos ni reiniciar efectos
+        // Actualizar únicamente el fondo grande del Hero sin modificar las portadas verticales de las miniaturas
         const bgSlot = document.getElementById('home-hero-bg-slot');
         if (bgSlot && bgSlot.dataset.itemId === target.id) {
           const existingImg = document.getElementById('home-hero-bg-img');
@@ -2667,11 +2674,6 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           } else {
             bgSlot.innerHTML = `<img id="home-hero-bg-img" src="${escapeAttr(url)}" alt="${escapeAttr(target.title)}" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none transition-opacity duration-500" onerror="this.style.display='none'">`;
           }
-        }
-        const thumbImg = document.querySelector(`[data-hero-thumb-img="${target.id}"]`);
-        if (thumbImg) {
-          thumbImg.src = url;
-          thumbImg.style.display = '';
         }
       } catch (e) {
         // Silenciar fallos de red en segundo plano
@@ -2693,11 +2695,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const { moment, items, isFallback } = getItemsForMoment(activeMomentId, 5);
       lastHeroItems = items;
 
+      const heroShellCls = 'w-screen relative left-1/2 -translate-x-1/2 -mt-6 sm:-mt-10 rounded-none border-x-0 border-t-0 border-b border-white/10 min-h-[460px] sm:min-h-[540px] lg:min-h-[600px] overflow-hidden shadow-2xl bg-obsidian flex flex-col justify-between';
+
       if (items.length === 0) {
         container.innerHTML = `
-          <div class="rounded-2xl overflow-hidden relative min-h-[300px] border border-white/10 shadow-2xl bg-charcoal p-6 sm:p-8 flex flex-col justify-between">
+          <div class="${heroShellCls}">
+            <div class="absolute inset-0 pointer-events-none" style="background: ${moment.heroTint};"></div>
             ${buildMomentEffectsHTML(moment.effect)}
-            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+            <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 flex flex-wrap items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-white/15 bg-obsidian/75 text-cream" ${moment.badgeStyle ? `style="${moment.badgeStyle}"` : ''}>
                 ${moment.iconSvg}
                 <span>${escapeHTML(moment.name)}</span>
@@ -2707,13 +2712,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                 ${buildMomentSelectOptionsHTML(state.momentOverride)}
               </select>
             </div>
-            <div class="relative z-10 max-w-xl space-y-3 mt-10">
-              <h2 class="font-serif text-3xl sm:text-4xl text-cream">Tu vitrina de ${escapeHTML(state.dimension)}</h2>
-              <p class="text-sm text-muted">Añade tu primera obra en ${escapeHTML(state.dimension)} para inaugurar este escaparate cinematográfico.</p>
-              <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Añadir obra</span>
-              </button>
+            <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8 sm:pb-12 pt-10">
+              <div class="max-w-xl space-y-3">
+                <h2 class="font-serif text-3xl sm:text-5xl text-cream">Tu vitrina de ${escapeHTML(state.dimension)}</h2>
+                <p class="text-sm text-muted">Añade tu primera obra en ${escapeHTML(state.dimension)} para inaugurar este escaparate cinematográfico.</p>
+                <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Añadir obra</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -2735,7 +2742,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const isOverride = state.momentOverride && state.momentOverride !== 'auto';
 
       container.innerHTML = `
-        <div class="rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[430px] border border-white/10 shadow-2xl bg-obsidian flex flex-col justify-between">
+        <div class="${heroShellCls}">
           <!-- Fondo: widescreen backdrop en Cine/Series; degradado cálido editorial en Literatura -->
           ${isLitMode ? `
             <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 22% 28%, rgba(216,162,74,0.22) 0%, rgba(36,29,23,0.92) 55%, #110E0B 100%);"></div>
@@ -2756,7 +2763,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           ${buildMomentEffectsHTML(moment.effect)}
 
           <!-- Barra superior del Hero: Pill del momento + Selector rápido -->
-          <div class="relative z-10 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-2">
+          <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-white/15 bg-obsidian/80 text-cream shadow-md" ${moment.badgeStyle ? `style="${moment.badgeStyle}"` : ''}>
                 ${moment.iconSvg}
@@ -2782,8 +2789,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             </select>
           </div>
 
-          <!-- Zona inferior: Info destacada (+ portada vertical en Literatura) a la izquierda + miniaturas a la derecha -->
-          <div class="relative z-10 p-5 sm:p-7 pt-6 sm:pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <!-- Zona inferior: Info destacada (+ portada vertical en Literatura) a la izquierda + 5 portadas 2:3 a la derecha -->
+          <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-9 pt-8 sm:pt-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div class="${isLitMode ? 'flex flex-col sm:flex-row items-start sm:items-end gap-5 max-w-2xl min-w-0' : 'max-w-2xl space-y-3 min-w-0'}">
               ${isLitMode ? `
                 <div onclick="openItemDetail('${activeItem.id}')" title="Ver ficha de ${escapeAttr(activeItem.title)}"
@@ -2839,32 +2846,29 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               </div>
             </div>
 
-            <!-- Fila de hasta 5 miniaturas clicables (2:3 en Literatura, 16:9 en Cine y Series) -->
+            <!-- Fila de hasta 5 miniaturas clicables en formato portada vertical 2:3 en todas las dimensiones -->
             ${items.length > 1 ? `
-              <div class="flex items-end gap-2 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
+              <div class="flex items-end gap-2.5 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
                 ${items.map((it, idx) => {
-                  const thumb = isLitMode ? (it.coverUrl || '') : (it.backdropUrl || it.coverUrl || '');
+                  const thumb = it.coverUrl || '';
                   const isAct = idx === state.heroActiveIndex;
-                  const sizeCls = isLitMode ? 'w-12 sm:w-14 aspect-[2/3]' : 'aspect-video w-20 sm:w-24';
                   return `
                     <button type="button" onclick="selectHeroItem(${idx})" title="${escapeAttr(it.title)}" aria-label="${escapeAttr(it.title)}"
-                      class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-md ${isAct
+                      class="relative w-14 sm:w-16 md:w-[72px] aspect-[2/3] shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-lg ${isAct
                         ? 'border-ambermuted ring-2 ring-ambermuted/45 scale-[1.03]'
-                        : 'border-white/15 opacity-70 hover:opacity-100 hover:border-white/40'}">
+                        : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'}">
                       ${thumb ? `
-                        <img data-hero-thumb-img="${escapeAttr(it.id)}" src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
+                        <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
                           class="w-full h-full object-cover"
-                          onerror="this.style.display='none'">
+                          onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+                        <div class="hidden w-full h-full flex items-center justify-center bg-charcoal p-1.5 text-center">
+                          <span class="text-[8px] text-cream/85 line-clamp-3 leading-tight">${escapeHTML(it.title)}</span>
+                        </div>
                       ` : `
-                        <div class="w-full h-full flex items-center justify-center bg-charcoal p-1 text-center">
+                        <div class="w-full h-full flex items-center justify-center bg-charcoal p-1.5 text-center">
                           <span class="text-[8px] text-cream/85 line-clamp-3 leading-tight">${escapeHTML(it.title)}</span>
                         </div>
                       `}
-                      ${!isLitMode ? `
-                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/90 to-transparent px-1.5 py-0.5">
-                          <p class="text-[9px] text-cream truncate leading-tight font-medium">${escapeHTML(it.title)}</p>
-                        </div>
-                      ` : ''}
                     </button>
                   `;
                 }).join('')}
@@ -4419,7 +4423,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
                     </button>
                   ` : ''}
                   ${isAudiovisual ? `
-                    <a href="${escapeAttr(imdbHref)}" target="_blank" rel="noopener noreferrer" title="${escapeAttr(imdbTitle)}"
+                    <a id="detail-imdb-link" data-item-id="${escapeAttr(item.id)}" href="${escapeAttr(imdbHref)}" target="_blank" rel="noopener noreferrer" title="${escapeAttr(imdbTitle)}"
                       class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-amber-400/40 bg-amber-400/15 text-amber-300 hover:bg-amber-400/25 hover:border-amber-300/70 font-semibold transition-colors">
                       <span>IMDb</span>
                       <span aria-hidden="true">↗</span>
@@ -4612,6 +4616,185 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         </div>
       `;
       if (!options.skipIcons) lucide.createIcons();
+
+      // Resolver ID directo de IMDb en segundo plano si es Película/Serie y todavía no lo tiene
+      if (isAudiovisual && !cleanImdbId) {
+        resolveImdbIdForItem(item);
+      }
+    }
+
+    const imdbResolveAttempted = new Set();
+
+    async function resolveImdbIdForItem(item, options = {}) {
+      if (!item || (item.type !== 'Película' && item.type !== 'Serie')) return '';
+      const existingImdb = extractImdbId(item.imdbId);
+      if (existingImdb) return existingImdb;
+
+      const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
+      const omdbKey = (state.apiConfig.omdbKey || '').trim();
+      if (!tmdbKey && !omdbKey) return '';
+
+      if (!options.force && imdbResolveAttempted.has(item.id)) return '';
+      imdbResolveAttempted.add(item.id);
+
+      const isSeries = item.type === 'Serie';
+      const yearNum = extractFourDigitYear(item.meta);
+      let foundImdbId = '';
+      let discoveredTmdbId = item.tmdbId ? String(item.tmdbId).trim() : '';
+      let discoveredBackdrop = '';
+
+      try {
+        // 1. Si ya tiene tmdbId y hay clave TMDB → /external_ids
+        if (discoveredTmdbId && tmdbKey) {
+          const extEndpoint = isSeries
+            ? `/tv/${encodeURIComponent(discoveredTmdbId)}/external_ids`
+            : `/movie/${encodeURIComponent(discoveredTmdbId)}/external_ids`;
+          const extData = await tmdbFetchJson(extEndpoint, tmdbKey);
+          if (extData && extData.imdb_id) {
+            foundImdbId = extractImdbId(extData.imdb_id);
+          }
+        }
+
+        // 2. Si no tiene tmdbId pero hay clave TMDB → buscar por título (+ año si existe) y luego /external_ids
+        if (!foundImdbId && !discoveredTmdbId && tmdbKey && item.title) {
+          const searchBase = isSeries ? '/search/tv' : '/search/movie';
+          const yearParam = yearNum ? (isSeries ? `&first_air_date_year=${yearNum}` : `&year=${yearNum}`) : '';
+          let searchData = await tmdbFetchJson(`${searchBase}?query=${encodeURIComponent(item.title)}&include_adult=false&page=1${yearParam}`, tmdbKey);
+          let list = (searchData && Array.isArray(searchData.results)) ? searchData.results : [];
+          if (list.length === 0 && yearParam) {
+            searchData = await tmdbFetchJson(`${searchBase}?query=${encodeURIComponent(item.title)}&include_adult=false&page=1`, tmdbKey);
+            list = (searchData && Array.isArray(searchData.results)) ? searchData.results : [];
+          }
+          if (list.length > 0) {
+            const normTarget = normalizeText(item.title);
+            const exact = list.find(r => {
+              const t1 = normalizeText(isSeries ? r.name : r.title);
+              const t2 = normalizeText(isSeries ? r.original_name : r.original_title);
+              return t1 === normTarget || t2 === normTarget;
+            });
+            const hit = exact || list[0];
+            if (hit && hit.id) {
+              discoveredTmdbId = String(hit.id);
+              if (hit.backdrop_path) discoveredBackdrop = `https://image.tmdb.org/t/p/w1280${hit.backdrop_path}`;
+              const extEndpoint = isSeries
+                ? `/tv/${encodeURIComponent(discoveredTmdbId)}/external_ids`
+                : `/movie/${encodeURIComponent(discoveredTmdbId)}/external_ids`;
+              const extData = await tmdbFetchJson(extEndpoint, tmdbKey);
+              if (extData && extData.imdb_id) {
+                foundImdbId = extractImdbId(extData.imdb_id);
+              }
+            }
+          }
+        }
+
+        // 3. Respaldo con OMDb si hay clave OMDb
+        if (!foundImdbId && omdbKey && item.title) {
+          const omdbType = isSeries ? 'series' : 'movie';
+          const fetchOmdbTitle = async (withYear) => {
+            const yPart = withYear && yearNum ? `&y=${yearNum}` : '';
+            const res = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey)}&t=${encodeURIComponent(item.title)}&type=${omdbType}${yPart}`);
+            if (!res.ok) return null;
+            const d = await res.json();
+            return (d && d.Response !== 'False') ? d : null;
+          };
+          let d = await fetchOmdbTitle(true);
+          if (!d && yearNum) d = await fetchOmdbTitle(false);
+          if (d && d.imdbID) {
+            foundImdbId = extractImdbId(d.imdbID);
+          }
+        }
+
+        if (foundImdbId || (discoveredTmdbId && !item.tmdbId)) {
+          const target = state.items.find(i => i.id === item.id);
+          if (target) {
+            let changed = false;
+            if (foundImdbId && target.imdbId !== foundImdbId) {
+              target.imdbId = foundImdbId;
+              changed = true;
+            }
+            if (discoveredTmdbId && !target.tmdbId) {
+              target.tmdbId = discoveredTmdbId;
+              changed = true;
+            }
+            if (discoveredBackdrop && !target.backdropUrl) {
+              target.backdropUrl = discoveredBackdrop;
+              changed = true;
+            }
+            if (changed) {
+              target.updatedAt = Date.now();
+              if (!options.skipSave) {
+                saveState();
+              }
+            }
+            if (foundImdbId) {
+              const linkEl = document.getElementById('detail-imdb-link');
+              if (linkEl && linkEl.dataset.itemId === target.id) {
+                linkEl.href = `https://www.imdb.com/title/${encodeURIComponent(foundImdbId)}/`;
+                linkEl.title = `Abrir ficha en IMDb (${foundImdbId})`;
+              }
+            }
+          }
+        }
+      } catch (e) {
+        // Silenciar errores de red en segundo plano
+      }
+      return foundImdbId;
+    }
+
+    async function autoFillMissingImdbIds() {
+      const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
+      const omdbKey = (state.apiConfig.omdbKey || '').trim();
+      if (!tmdbKey && !omdbKey) {
+        showToast('Añade primero una clave de TMDB u OMDb en Ajustes');
+        return;
+      }
+
+      const targets = state.items.filter(i => (i.type === 'Película' || i.type === 'Serie') && !extractImdbId(i.imdbId));
+      if (targets.length === 0) {
+        showToast('Todas tus películas y series ya tienen enlace IMDb');
+        return;
+      }
+
+      const statusEl = document.getElementById('autofill-status');
+      const imdbBtn = document.getElementById('btn-autofill-all-imdb');
+      const coversBtn = document.getElementById('btn-autofill-all-covers');
+      if (imdbBtn) imdbBtn.disabled = true;
+      if (coversBtn) coversBtn.disabled = true;
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `Buscando enlaces IMDb (0/${targets.length})...`;
+      }
+
+      let found = 0;
+      for (let idx = 0; idx < targets.length; idx++) {
+        const item = targets[idx];
+        if (statusEl) {
+          statusEl.textContent = `Buscando IMDb ${idx + 1}/${targets.length}: "${item.title}"...`;
+        }
+        const resolved = await resolveImdbIdForItem(item, { force: true, skipSave: true });
+        if (resolved) {
+          found++;
+        }
+        if (idx < targets.length - 1) {
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+
+      if (found > 0) {
+        saveState();
+        if (!document.getElementById('view-detail').classList.contains('hidden')) {
+          renderDetailView();
+        }
+      }
+
+      if (imdbBtn) imdbBtn.disabled = false;
+      if (coversBtn) coversBtn.disabled = false;
+
+      const doneMsg = found > 0
+        ? `Se completaron ${found} de ${targets.length} enlaces IMDb.`
+        : 'No se encontraron nuevos enlaces IMDb automáticamente.';
+      if (statusEl) statusEl.textContent = doneMsg;
+      showToast(doneMsg);
     }
 
     /* =====================================================================
@@ -8804,6 +8987,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       if (!document.getElementById('view-detail').classList.contains('hidden')) renderDetailView();
       if (!document.getElementById('view-person').classList.contains('hidden')) renderPersonView();
       if (!document.getElementById('view-collection').classList.contains('hidden')) renderCollectionView();
+
+      if ((data.type === 'Película' || data.type === 'Serie') && !extractImdbId(data.imdbId)) {
+        resolveImdbIdForItem(data, { force: true });
+      }
     }
 
     let lastDeletedSnapshot = null;
