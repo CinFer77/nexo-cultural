@@ -2044,6 +2044,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       libraryViewMode: 'cards', // 'cards' | 'posters'
       momentOverride: 'auto', // 'auto' | 'mix' | moment id
       heroActiveIndex: 0,
+      heroMixSeed: Math.random(),
       collectionMomentId: null,
       detailReturnToCollection: false,
       recommenderMode: 'for_you', // 'for_you' | 'thread' | 'fresh' | 'forgotten' | 'refugio'
@@ -2520,37 +2521,78 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       return '';
     }
 
+    function shuffleWithRng(list, rng) {
+      const arr = Array.isArray(list) ? [...list] : [];
+      const rand = typeof rng === 'function' ? rng : Math.random;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
     function getMixItemsForActiveDimension(limit = 5) {
       const dimItems = getDimensionItems();
+      const rng = createSeededRng(state.heroMixSeed || Math.random());
+      const isVisualMedia = state.dimension !== 'Literatura';
       const picked = [];
       const usedIds = new Set();
       const pushUnique = (it) => {
-        if (!it || usedIds.has(it.id) || picked.length >= limit) return;
+        if (!it || usedIds.has(it.id) || picked.length >= limit) return false;
         usedIds.add(it.id);
         picked.push(it);
+        return true;
       };
 
-      // 1–2 En curso / En cartelera
-      dimItems.filter(i => i.status === 'En curso').slice(0, 2).forEach(pushUnique);
+      // 1. En curso / En cartelera (1 obra rotando en cada apertura)
+      const activePool = shuffleWithRng(dimItems.filter(i => i.status === 'En curso'), rng);
+      if (activePool.length > 0) pushUnique(activePool[0]);
 
-      // 2 recomendaciones top "Para ti"
+      // 2. Recomendaciones pendientes (2 obras elegidas al azar dentro del Top 10)
       try {
-        const recs = getRankedRecommendations('for_you');
-        recs.slice(0, 2).forEach(r => pushUnique(r && r.item));
+        const pendingAll = dimItems.filter(i => i.status === 'Pendiente');
+        if (pendingAll.length > 0) {
+          const context = buildRecommendationContext(dimItems, state.items, state.heroMixSeed);
+          const topPending = pendingAll
+            .map(item => ({ item, score: scoreItem(item, context, 'for_you').score }))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10)
+            .map(e => e.item);
+          const shuffledTop = shuffleWithRng(topPending, rng);
+          let addedRecs = 0;
+          for (const it of shuffledTop) {
+            if (addedRecs >= 2) break;
+            if (pushUnique(it)) addedRecs++;
+          }
+        }
       } catch (e) {}
 
-      // 1 SafePlace / Favorita
+      // 3. SafePlace / Obras Favoritas (hasta 2 obras, con ligera prioridad a backdropUrl en Cine/Series)
       const favOrSafe = dimItems.filter(i => isRefugioItem(i) || isFavoriteItem(i));
-      if (favOrSafe.length > 0) pushUnique(favOrSafe[0]);
+      let favCandidates = [];
+      if (isVisualMedia) {
+        const withBg = shuffleWithRng(favOrSafe.filter(i => Boolean(i.backdropUrl)), rng);
+        const withoutBg = shuffleWithRng(favOrSafe.filter(i => !i.backdropUrl), rng);
+        favCandidates = [...withBg, ...withoutBg];
+      } else {
+        favCandidates = shuffleWithRng(favOrSafe, rng);
+      }
+      let addedFavs = 0;
+      for (const it of favCandidates) {
+        if (addedFavs >= 2) break;
+        if (pushUnique(it)) addedFavs++;
+      }
 
-      // Completar hasta limit con el resto de la dimensión (priorizando las que tienen backdrop/portada)
-      const rest = [...dimItems].sort((a, b) => {
-        const ba = (a.backdropUrl ? 2 : 0) + (a.coverUrl ? 1 : 0);
-        const bb = (b.backdropUrl ? 2 : 0) + (b.coverUrl ? 1 : 0);
-        if (bb !== ba) return bb - ba;
-        return (Number(b.updatedAt || b.addedAt) || 0) - (Number(a.updatedAt || a.addedAt) || 0);
-      });
-      rest.forEach(pushUnique);
+      // 4. Relleno si faltan huecos hasta llegar a limit (priorizando backdropUrl / coverUrl y barajando)
+      if (picked.length < limit) {
+        const remaining = dimItems.filter(i => !usedIds.has(i.id));
+        const tier1 = shuffleWithRng(remaining.filter(i => isVisualMedia && Boolean(i.backdropUrl)), rng);
+        const tier2 = shuffleWithRng(remaining.filter(i => !(isVisualMedia && i.backdropUrl) && Boolean(i.coverUrl)), rng);
+        const tier3 = shuffleWithRng(remaining.filter(i => !(isVisualMedia && i.backdropUrl) && !i.coverUrl), rng);
+        [...tier1, ...tier2, ...tier3].forEach(pushUnique);
+      }
 
       return picked;
     }
@@ -2732,6 +2774,14 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       lucide.createIcons();
     }
 
+    function shuffleHeroMix() {
+      state.heroMixSeed = Math.random();
+      state.heroActiveIndex = 0;
+      heroAutoplayRemainingMs = HERO_AUTOPLAY_MS;
+      renderHomeHero();
+      lucide.createIcons();
+    }
+
     function renderHomeHero() {
       const container = document.getElementById('home-hero');
       if (!container) return;
@@ -2830,10 +2880,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               ` : ''}
             </div>
 
-            <select id="hero-moment-select" onchange="setMomentOverride(this.value)" aria-label="Cambiar temporada o especial del Hero"
-              class="bg-obsidian/80 hover:bg-obsidian border border-white/15 rounded-full px-3 py-1.5 text-[11px] text-cream focus:outline-none focus:border-ambermuted max-w-[190px] sm:max-w-[230px] cursor-pointer">
-              ${buildMomentSelectOptionsHTML(state.momentOverride)}
-            </select>
+            <div class="flex items-center gap-2 shrink-0">
+              ${(moment.id === 'mix' || isFallback) && items.length > 1 ? `
+                <button type="button" onclick="shuffleHeroMix()" title="Mezclar obras del Hero" aria-label="Mezclar obras del Hero"
+                  class="inline-flex items-center justify-center bg-obsidian/80 hover:bg-obsidian border border-white/15 hover:border-ambermuted/60 rounded-full p-1.5 transition-colors cursor-pointer shrink-0">
+                  <i data-lucide="shuffle" class="w-3.5 h-3.5 text-ambermuted"></i>
+                </button>
+              ` : ''}
+              <select id="hero-moment-select" onchange="setMomentOverride(this.value)" aria-label="Cambiar temporada o especial del Hero"
+                class="bg-obsidian/80 hover:bg-obsidian border border-white/15 rounded-full px-3 py-1.5 text-[11px] text-cream focus:outline-none focus:border-ambermuted max-w-[180px] sm:max-w-[230px] cursor-pointer">
+                ${buildMomentSelectOptionsHTML(state.momentOverride)}
+              </select>
+            </div>
           </div>
 
           <!-- Zona inferior: Info destacada (+ portada vertical en Literatura) a la izquierda + 5 portadas 2:3 a la derecha -->
@@ -3460,6 +3518,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         if (filterActiveOpt) filterActiveOpt.textContent = isCine ? 'En cartelera' : 'En curso';
 
         state.recSeed = Math.random();
+        state.heroMixSeed = Math.random();
         state.heroActiveIndex = 0;
         markViewsDirty(true, true);
         populateSectorSelects();
