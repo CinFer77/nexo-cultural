@@ -127,7 +127,8 @@
     html, body {
       touch-action: manipulation;
       overscroll-behavior-x: none;
-      overflow-x: clip;
+      overflow-x: clip !important;
+      max-width: 100%;
     }
 
     @media (max-width: 1024px) {
@@ -722,7 +723,7 @@
     body[data-dimension="Series"] .star-empty { color: rgba(148, 163, 184, 0.24); }
   </style>
 </head>
-<body data-dimension="Literatura" class="min-h-screen flex flex-col overflow-x-hidden selection:bg-ambermuted/30 selection:text-cream">
+<body data-dimension="Literatura" class="min-h-screen flex flex-col selection:bg-ambermuted/30 selection:text-cream">
 
   <!-- Capa Atmosférica por Dimensión -->
   <div id="dimension-backdrop" aria-hidden="true">
@@ -2618,16 +2619,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         return { moment, items: fallbackList, matchedCount: 0, isFallback: true };
       }
 
-      const sortMatched = (a, b) => {
-        const ba = a.backdropUrl ? 1 : 0;
-        const bb = b.backdropUrl ? 1 : 0;
-        if (bb !== ba) return bb - ba;
-        return (Number(b.updatedAt || b.addedAt) || 0) - (Number(a.updatedAt || a.addedAt) || 0);
+      const rng = createSeededRng(state.heroMixSeed || Math.random());
+      const isVisualMedia = state.dimension !== 'Literatura';
+      const shuffleGroup = (list) => {
+        if (!isVisualMedia) return shuffleWithRng(list, rng);
+        const withBg = shuffleWithRng(list.filter(i => Boolean(i.backdropUrl)), rng);
+        const withoutBg = shuffleWithRng(list.filter(i => !i.backdropUrl), rng);
+        return [...withBg, ...withoutBg];
       };
 
-      // Intercalar Pendientes y Completadas/SafePlace priorizando backdropUrl y fecha más reciente
-      const pendingGroup = matched.filter(i => i.status !== 'Completado').sort(sortMatched);
-      const doneGroup = matched.filter(i => i.status === 'Completado').sort(sortMatched);
+      // Separar Pendientes/En curso y Completadas, barajar con semilla de sesión e intercalar
+      const pendingGroup = shuffleGroup(matched.filter(i => i.status !== 'Completado'));
+      const doneGroup = shuffleGroup(matched.filter(i => i.status === 'Completado'));
       const interleaved = [];
       let pi = 0;
       let di = 0;
@@ -2881,7 +2884,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-              ${(moment.id === 'mix' || isFallback) && items.length > 1 ? `
+              ${items.length > 1 ? `
                 <button type="button" onclick="shuffleHeroMix()" title="Mezclar obras del Hero" aria-label="Mezclar obras del Hero"
                   class="inline-flex items-center justify-center bg-obsidian/80 hover:bg-obsidian border border-white/15 hover:border-ambermuted/60 rounded-full p-1.5 transition-colors cursor-pointer shrink-0">
                   <i data-lucide="shuffle" class="w-3.5 h-3.5 text-ambermuted"></i>
