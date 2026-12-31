@@ -2524,92 +2524,33 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
 
       const normTag = normalizeTagKey(moment.tag);
-      const normName = normalizeText(moment.name);
-      const normId = normalizeText(moment.id);
-      const kwList = Array.isArray(moment.keywords) ? moment.keywords.map(k => normalizeText(k)).filter(Boolean) : [];
-      const prefSectors = Array.isArray(moment.preferredSectors) ? moment.preferredSectors : [];
+      const normId = normalizeTagKey(moment.id);
 
-      const scored = [];
-      dimItems.forEach(item => {
-        let score = 0;
+      const matched = dimItems.filter(item =>
+        (item.tags || []).some(t => normalizeTagKey(t) === normTag || normalizeTagKey(t) === normId)
+      );
 
-        // +100 pts (prioridad absoluta): etiqueta manual del momento
-        const hasTag = (item.tags || []).some(t => normalizeTagKey(t) === normTag || normalizeTagKey(t) === normId);
-        if (hasTag) score += 100;
-
-        // +80 pts: saga coincide con el nombre o tag del evento
-        const normSaga = normalizeText(item.saga || '');
-        if (normSaga && ((normTag && normSaga.includes(normTag)) || (normName && normSaga.includes(normName)) || (normId && normSaga.includes(normId)))) {
-          score += 80;
-        }
-
-        // +20 pts: coincidencia en tmdbKeywords, título o sinopsis
-        const kwHay = normalizeText([
-          ...(Array.isArray(item.tmdbKeywords) ? item.tmdbKeywords : []),
-          item.title || '',
-          item.synopsis || ''
-        ].join(' '));
-        if (kwHay && kwList.some(kw => kw && kwHay.includes(kw))) {
-          score += 20;
-        }
-
-        // +10 pts (solo temporadas base): afinidad por sector o SafePlace
-        if (moment.kind === 'season') {
-          const sectorMatch = prefSectors.includes(item.sector);
-          if (score > 0 && (sectorMatch || isRefugioItem(item))) {
-            score += 10;
-          } else if (score === 0 && sectorMatch) {
-            score += 10;
-          }
-        }
-
-        if (score > 0) {
-          scored.push({
-            item,
-            score,
-            hasDirectMatch: score >= 20,
-            isPending: item.status !== 'Completado'
-          });
-        }
-      });
-
-      // Si hay coincidencias directas (>= 20 pts), priorizarlas y mezclar Pendientes con Completadas/SafePlace
-      const strong = scored.filter(s => s.hasDirectMatch);
-      const pool = strong.length > 0 ? strong : scored;
-
-      if (pool.length === 0) {
+      if (matched.length === 0) {
         const fallbackList = getMixItemsForActiveDimension(maxItems || 5);
         return { moment, items: fallbackList, matchedCount: 0, isFallback: true };
       }
 
-      pool.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        const ba = a.item.backdropUrl ? 1 : 0;
-        const bb = b.item.backdropUrl ? 1 : 0;
+      const sortMatched = (a, b) => {
+        const ba = a.backdropUrl ? 1 : 0;
+        const bb = b.backdropUrl ? 1 : 0;
         if (bb !== ba) return bb - ba;
-        return (Number(b.item.updatedAt || b.item.addedAt) || 0) - (Number(a.item.updatedAt || a.item.addedAt) || 0);
-      });
+        return (Number(b.updatedAt || b.addedAt) || 0) - (Number(a.updatedAt || a.addedAt) || 0);
+      };
 
-      // Intercalar Pendientes y Completadas/SafePlace para variedad natural
-      const pendingGroup = pool.filter(e => e.isPending);
-      const doneGroup = pool.filter(e => !e.isPending);
+      // Intercalar Pendientes y Completadas/SafePlace priorizando backdropUrl y fecha más reciente
+      const pendingGroup = matched.filter(i => i.status !== 'Completado').sort(sortMatched);
+      const doneGroup = matched.filter(i => i.status === 'Completado').sort(sortMatched);
       const interleaved = [];
       let pi = 0;
       let di = 0;
       while (pi < pendingGroup.length || di < doneGroup.length) {
-        if (pi < pendingGroup.length && di < doneGroup.length) {
-          if (pendingGroup[pi].score >= doneGroup[di].score) {
-            interleaved.push(pendingGroup[pi++].item);
-            if (di < doneGroup.length) interleaved.push(doneGroup[di++].item);
-          } else {
-            interleaved.push(doneGroup[di++].item);
-            if (pi < pendingGroup.length) interleaved.push(pendingGroup[pi++].item);
-          }
-        } else if (pi < pendingGroup.length) {
-          interleaved.push(pendingGroup[pi++].item);
-        } else {
-          interleaved.push(doneGroup[di++].item);
-        }
+        if (pi < pendingGroup.length) interleaved.push(pendingGroup[pi++]);
+        if (di < doneGroup.length) interleaved.push(doneGroup[di++]);
       }
 
       const finalItems = maxItems ? interleaved.slice(0, maxItems) : interleaved;
@@ -2945,7 +2886,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               <h2 class="font-serif text-3xl sm:text-5xl text-cream leading-tight">${escapeHTML(moment.name)}</h2>
               <p class="text-xs sm:text-sm text-cream/80 leading-relaxed">
                 ${isFallback && moment.tag
-                  ? `Todavía no tienes ${pluralLabel} etiquetadas con #${escapeHTML(moment.tag)} ni relacionadas en ${escapeHTML(state.dimension)}. Mostrando tu Mix del Nexo como respaldo.`
+                  ? `Todavía no tienes ${pluralLabel} con la etiqueta #${escapeHTML(moment.tag)} en ${escapeHTML(state.dimension)}. Mostrando tu Mix del Nexo como respaldo.`
                   : (moment.tag
                     ? `Selección curada de tus ${pluralLabel} para ${escapeHTML(moment.name)} (${matchedCount} ${matchedCount === 1 ? 'coincidencia' : 'coincidencias'}).`
                     : `Selección destacada de tus ${pluralLabel} en curso, recomendaciones y Refugios.`)}
