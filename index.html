@@ -1100,7 +1100,7 @@
           <!-- Búsqueda siempre visible a la izquierda -->
           <div class="relative flex-1 min-w-0">
             <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input type="text" id="filter-search" oninput="renderLibrary()" placeholder="Buscar por título, autor, reparto o etiqueta..."
+            <input type="text" id="filter-search" oninput="onLibrarySearchInput()" placeholder="Buscar por título, autor, reparto o etiqueta..."
               class="w-full bg-charcoal border border-white/10 rounded-full pl-9 pr-9 py-2 text-xs sm:text-sm text-cream placeholder:text-muted/60 focus:outline-none focus:border-ambermuted/60 transition-colors">
             <button type="button" id="btn-clear-search" onclick="clearLibrarySearch()" title="Limpiar búsqueda" aria-label="Limpiar búsqueda"
               class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-cream hover:bg-surface transition-colors">
@@ -1403,7 +1403,7 @@
             <div class="flex gap-2">
               <div class="relative flex-1">
                 <i data-lucide="hash" class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="tag-new-input" oninput="renderModalTagsUI()"
+                <input type="text" id="tag-new-input" oninput="onTagSearchInput()"
                   onkeydown="if(event.key==='Enter'){event.preventDefault();addTagFromInput();}"
                   placeholder="Buscar existente o escribir etiqueta nueva..."
                   class="w-full bg-charcoal border border-white/10 rounded-lg pl-8 pr-8 py-2 text-xs text-cream placeholder:text-muted/60 focus:outline-none focus:border-ambermuted">
@@ -1833,7 +1833,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/10 bg-obsidian/70">
         <i data-lucide="search" class="w-4 h-4 text-ambermuted shrink-0"></i>
         <input type="text" id="quick-search-input" autocomplete="off"
-          oninput="renderQuickSearchResults()" onkeydown="onQuickSearchKeyDown(event)"
+          oninput="onQuickSearchInput()" onkeydown="onQuickSearchKeyDown(event)"
           placeholder="Buscar obras, directores, autores, actores o etiquetas..."
           class="flex-1 min-w-0 bg-transparent text-sm text-cream placeholder:text-muted/60 focus:outline-none">
         <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-surface border border-white/10 text-[10px] text-muted font-mono">ESC</kbd>
@@ -1862,6 +1862,28 @@ alter publication supabase_realtime add table nexo_sync;</pre>
   </div>
 
   <script>
+    /* =====================================================================
+       UTILIDADES DE RENDIMIENTO (DEBOUNCE & ICONOS ACOTADOS)
+       ===================================================================== */
+    function debounce(fn, delay = 150) {
+      let timer = null;
+      return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    function refreshIcons(rootEl = null) {
+      if (!window.lucide) return;
+      if (rootEl && typeof lucide.createIcons === 'function') {
+        try {
+          lucide.createIcons({ root: rootEl });
+          return;
+        } catch (e) {}
+      }
+      lucide.createIcons();
+    }
+
     /* =====================================================================
        ESTADO INICIAL & DATOS DE EJEMPLO (Ricos en conexiones)
        ===================================================================== */
@@ -6907,7 +6929,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         grid.innerHTML = filtered.map(item => isPosters ? createItemPosterCardHTML(item) : createItemCardHTML(item)).join('');
       }
       libraryDirty = false;
-      if (!options.skipIcons) lucide.createIcons();
+      if (!options.skipIcons) refreshIcons(document.getElementById('view-library'));
+    }
+
+    const debouncedRenderLibrary = debounce(() => renderLibrary(), 160);
+
+    function onLibrarySearchInput() {
+      const searchVal = (document.getElementById('filter-search')?.value || '').trim();
+      const clearSearchBtn = document.getElementById('btn-clear-search');
+      if (clearSearchBtn) {
+        clearSearchBtn.classList.toggle('hidden', !searchVal);
+      }
+      debouncedRenderLibrary();
     }
 
     let libraryFiltersOpen = false;
@@ -7110,11 +7143,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       updateModalDuplicateWarning();
     }
 
+    const debouncedUpdateModalDuplicateWarning = debounce(() => updateModalDuplicateWarning(), 180);
+
     function onItemMetaChange() {
       if (!document.getElementById('item-cover-url').value.trim()) {
-        updateCoverPreview('');
+        const fallbackSpan = document.querySelector('#cover-preview-box .cover-fallback span');
+        if (fallbackSpan) {
+          fallbackSpan.textContent = document.getElementById('item-title').value.trim() || 'Sin portada';
+        } else {
+          updateCoverPreview('');
+        }
       }
-      updateModalDuplicateWarning();
+      debouncedUpdateModalDuplicateWarning();
     }
 
     function updateCoverPreview(url) {
@@ -7131,7 +7171,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         clearBtn.classList.add('hidden');
         box.innerHTML = buildPlaceholderHTML({ title, type }, 'text-[9px]');
       }
-      lucide.createIcons();
+      refreshIcons(box);
     }
 
     function onManualCoverInput() {
@@ -8918,7 +8958,19 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           existingBox.innerHTML = specialBlockHTML + createBtnHtml + regularHTML;
         }
       }
-      lucide.createIcons();
+      refreshIcons(existingBox);
+      refreshIcons(selectedBox);
+    }
+
+    const debouncedRenderModalTagsUI = debounce(() => renderModalTagsUI(), 100);
+
+    function onTagSearchInput() {
+      const rawVal = document.getElementById('tag-new-input')?.value || '';
+      const clearTagBtn = document.getElementById('btn-clear-tag-search');
+      if (clearTagBtn) {
+        clearTagBtn.classList.toggle('hidden', rawVal.length === 0);
+      }
+      debouncedRenderModalTagsUI();
     }
 
     /* =====================================================================
@@ -11381,7 +11433,13 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       }
 
       container.innerHTML = html;
-      lucide.createIcons();
+      refreshIcons(container);
+    }
+
+    const debouncedRenderQuickSearchResults = debounce(() => renderQuickSearchResults(), 100);
+
+    function onQuickSearchInput() {
+      debouncedRenderQuickSearchResults();
     }
 
     function hasAnyModalOpen() {
