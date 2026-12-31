@@ -421,21 +421,23 @@
     .moment-fx-layer {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       pointer-events: none;
       z-index: 2;
     }
     @keyframes momentFall {
-      0% { transform: translate3d(0, -12%, 0) rotate(0deg); opacity: 0; }
-      12% { opacity: var(--p-op, 0.75); }
+      0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+      10% { opacity: var(--p-op, 0.78); }
       88% { opacity: var(--p-op, 0.75); }
-      100% { transform: translate3d(var(--p-drift, 24px), 115%, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
+      100% { transform: translate3d(var(--p-drift, 24px), 520px, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
     }
     @keyframes momentRise {
-      0% { transform: translate3d(0, 110%, 0) scale(0.8); opacity: 0; }
-      20% { opacity: var(--p-op, 0.8); }
-      85% { opacity: var(--p-op, 0.65); }
-      100% { transform: translate3d(var(--p-drift, -18px), -15%, 0) scale(1.1); opacity: 0; }
+      0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
+      15% { opacity: var(--p-op, 0.82); }
+      85% { opacity: var(--p-op, 0.68); }
+      100% { transform: translate3d(var(--p-drift, -18px), -500px, 0) scale(1.1); opacity: 0; }
     }
     @keyframes momentTwinkle {
       0%, 100% { opacity: 0.2; transform: translate3d(0, 0, 0) scale(0.85); }
@@ -447,7 +449,7 @@
     }
     .moment-particle {
       position: absolute;
-      top: 0;
+      top: -24px;
       left: var(--p-left, 50%);
       pointer-events: none;
       animation: momentFall var(--p-dur, 9s) linear var(--p-delay, 0s) infinite;
@@ -472,6 +474,8 @@
       background: var(--p-col, #F9A8D4);
     }
     .moment-particle-ember {
+      top: auto;
+      bottom: -16px;
       width: var(--p-size, 4px);
       height: var(--p-size, 4px);
       border-radius: 9999px;
@@ -491,20 +495,19 @@
     }
     .moment-sunflare {
       position: absolute;
-      top: -60px;
-      right: -50px;
-      width: 280px;
-      height: 280px;
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(251, 113, 133, 0.18) 42%, transparent 72%);
+      inset: 0;
+      background:
+        radial-gradient(circle at 92% 8%, rgba(251, 191, 36, 0.44) 0%, rgba(251, 113, 133, 0.18) 32%, transparent 62%),
+        radial-gradient(circle at 18% 85%, rgba(245, 158, 11, 0.18) 0%, transparent 50%);
       animation: momentPulseGlow 6s ease-in-out infinite;
     }
     .moment-marvel-glow {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 85% 15%, rgba(225, 29, 72, 0.34) 0%, transparent 48%),
-        radial-gradient(circle at 12% 88%, rgba(239, 68, 68, 0.22) 0%, transparent 44%);
+        radial-gradient(circle at 86% 14%, rgba(225, 29, 72, 0.36) 0%, transparent 48%),
+        radial-gradient(circle at 14% 86%, rgba(239, 68, 68, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 52% 48%, rgba(225, 29, 72, 0.12) 0%, transparent 55%);
       animation: momentPulseGlow 5.5s ease-in-out infinite;
     }
     .moment-web-corner {
@@ -1397,7 +1400,7 @@
                 <span class="text-[10px] uppercase tracking-wider text-muted/80">Etiquetas existentes (clic para relacionar)</span>
                 <span id="modal-existing-tags-hint" class="text-[10px] text-muted/60"></span>
               </div>
-              <div id="modal-existing-tags" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+              <div id="modal-existing-tags" class="flex flex-wrap gap-1.5 max-h-56 sm:max-h-64 overflow-y-auto pr-1 py-1">
                 <!-- Renderizado dinámicamente por renderModalTagsUI() -->
               </div>
             </div>
@@ -2415,7 +2418,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       if (effect === 'halloween') {
         const colors = ['#F97316', '#FB923C', '#A855F7'];
-        let parts = cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.25;');
+        let parts = cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.25;') +
+          cobwebSvg('bottom-0 left-0', 'transform: scaleY(-1); opacity: 0.18;');
         for (let i = 0; i < 14; i++) {
           const left = ((i * 29 + 9) % 92) + 4;
           const size = 3 + (i % 3) * 1.5;
@@ -2430,7 +2434,8 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       if (effect === 'spiderman') {
         const webs = cobwebSvg('top-0 left-0', 'opacity: 0.30;') +
-          cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.26;');
+          cobwebSvg('top-0 right-0', 'transform: scaleX(-1); opacity: 0.26;') +
+          cobwebSvg('bottom-0 right-0', 'transform: scale(-1, -1); opacity: 0.20;');
         return `<div class="moment-fx-layer">${webs}</div>`;
       }
 
@@ -2442,7 +2447,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         let parts = '';
         for (let i = 0; i < 18; i++) {
           const left = ((i * 43 + 11) % 94) + 3;
-          const top = ((i * 23 + 7) % 72) + 6;
+          const top = ((i * 29 + 5) % 90) + 4;
           const size = 2 + (i % 3);
           const dur = (2.4 + (i % 4) * 0.9).toFixed(1);
           const delay = (-(i * 0.41) % 3).toFixed(2);
@@ -2612,6 +2617,66 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     }
 
     let lastHeroItems = [];
+    const heroBackdropFetchAttempted = new Set();
+
+    async function fetchBackdropForHeroItem(item) {
+      if (!item || item.type === 'Libro' || item.backdropUrl) return;
+      const tmdbKey = (state.apiConfig.tmdbKey || '').trim();
+      if (!tmdbKey || (!item.tmdbId && !item.imdbId)) return;
+      if (heroBackdropFetchAttempted.has(item.id)) return;
+      heroBackdropFetchAttempted.add(item.id);
+
+      try {
+        const isSeries = item.type === 'Serie';
+        let backdropPath = '';
+        let discoveredTmdbId = '';
+
+        if (item.tmdbId) {
+          const endpoint = isSeries ? `/tv/${encodeURIComponent(item.tmdbId)}` : `/movie/${encodeURIComponent(item.tmdbId)}`;
+          const data = await tmdbFetchJson(endpoint, tmdbKey);
+          if (data && data.backdrop_path) backdropPath = data.backdrop_path;
+        } else if (item.imdbId) {
+          const data = await tmdbFetchJson(`/find/${encodeURIComponent(item.imdbId)}?external_source=imdb_id`, tmdbKey);
+          const hit = isSeries
+            ? (data && Array.isArray(data.tv_results) && data.tv_results[0])
+            : (data && Array.isArray(data.movie_results) && data.movie_results[0]);
+          if (hit) {
+            if (hit.backdrop_path) backdropPath = hit.backdrop_path;
+            if (hit.id) discoveredTmdbId = String(hit.id);
+          }
+        }
+
+        if (!backdropPath) return;
+
+        const target = state.items.find(i => i.id === item.id);
+        if (!target) return;
+        const url = `https://image.tmdb.org/t/p/w1280${backdropPath}`;
+        target.backdropUrl = url;
+        if (discoveredTmdbId && !target.tmdbId) target.tmdbId = discoveredTmdbId;
+        target.updatedAt = Date.now();
+        saveState({ skipCloudPush: false });
+
+        // Actualizar imagen del Hero y miniatura al instante sin parpadeos ni reiniciar efectos
+        const bgSlot = document.getElementById('home-hero-bg-slot');
+        if (bgSlot && bgSlot.dataset.itemId === target.id) {
+          const existingImg = document.getElementById('home-hero-bg-img');
+          if (existingImg) {
+            existingImg.src = url;
+            existingImg.className = 'absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none transition-opacity duration-500';
+            existingImg.style.display = '';
+          } else {
+            bgSlot.innerHTML = `<img id="home-hero-bg-img" src="${escapeAttr(url)}" alt="${escapeAttr(target.title)}" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none transition-opacity duration-500" onerror="this.style.display='none'">`;
+          }
+        }
+        const thumbImg = document.querySelector(`[data-hero-thumb-img="${target.id}"]`);
+        if (thumbImg) {
+          thumbImg.src = url;
+          thumbImg.style.display = '';
+        }
+      } catch (e) {
+        // Silenciar fallos de red en segundo plano
+      }
+    }
 
     function selectHeroItem(idx) {
       if (idx < 0 || idx >= lastHeroItems.length) return;
@@ -2659,8 +2724,9 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         state.heroActiveIndex = 0;
       }
       const activeItem = items[state.heroActiveIndex];
-      const hasBackdrop = Boolean(activeItem.backdropUrl);
-      const bgImg = activeItem.backdropUrl || activeItem.coverUrl || '';
+      const isLitMode = state.dimension === 'Literatura' || activeItem.type === 'Libro';
+      const hasBackdrop = !isLitMode && Boolean(activeItem.backdropUrl);
+      const bgImg = isLitMode ? '' : (activeItem.backdropUrl || activeItem.coverUrl || '');
       const hasRate = hasItemRating(activeItem);
       const ratingVal = hasRate ? getLatestRating(activeItem) : null;
       const yearNum = extractFourDigitYear(activeItem.meta);
@@ -2670,12 +2736,18 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       container.innerHTML = `
         <div class="rounded-2xl overflow-hidden relative min-h-[380px] sm:min-h-[430px] border border-white/10 shadow-2xl bg-obsidian flex flex-col justify-between">
-          <!-- Fondo panorámico (backdropUrl o coverUrl oscurecido) -->
-          ${bgImg ? `
-            <img src="${escapeAttr(bgImg)}" alt="${escapeAttr(activeItem.title)}" decoding="async"
-              class="absolute inset-0 w-full h-full object-cover ${hasBackdrop ? 'opacity-75' : 'opacity-40 scale-110'} pointer-events-none select-none"
-              onerror="this.style.display='none'">
-          ` : ''}
+          <!-- Fondo: widescreen backdrop en Cine/Series; degradado cálido editorial en Literatura -->
+          ${isLitMode ? `
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 22% 28%, rgba(216,162,74,0.22) 0%, rgba(36,29,23,0.92) 55%, #110E0B 100%);"></div>
+          ` : `
+            <div id="home-hero-bg-slot" data-item-id="${escapeAttr(activeItem.id)}" class="absolute inset-0 pointer-events-none select-none">
+              ${bgImg ? `
+                <img id="home-hero-bg-img" src="${escapeAttr(bgImg)}" alt="${escapeAttr(activeItem.title)}" decoding="async"
+                  class="absolute inset-0 w-full h-full object-cover ${hasBackdrop ? 'opacity-75' : 'opacity-30 scale-110'} pointer-events-none select-none transition-opacity duration-500"
+                  onerror="this.style.display='none'">
+              ` : ''}
+            </div>
+          `}
           <div class="absolute inset-0 pointer-events-none" style="background: ${moment.heroTint};"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/70 to-obsidian/20 pointer-events-none"></div>
           <div class="absolute inset-0 bg-gradient-to-r from-obsidian/90 via-obsidian/45 to-transparent pointer-events-none"></div>
@@ -2710,77 +2782,89 @@ alter publication supabase_realtime add table nexo_sync;</pre>
             </select>
           </div>
 
-          <!-- Zona inferior: Info destacada a la izquierda + 5 miniaturas 16:9 a la derecha -->
-          <div class="relative z-10 p-5 sm:p-7 pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div class="max-w-2xl space-y-3 min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                ${hasRate ? `
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ambermuted/20 border border-ambermuted/50 text-ambermuted font-semibold">
-                    <i data-lucide="star" class="w-3 h-3 fill-current"></i>
-                    <span>${formatRatingNumber(ratingVal)}</span>
-                  </span>
-                ` : (activeItem.status !== 'Completado' ? `
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-medium ${getPriorityClass(activeItem.priority)}">
-                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>${activeItem.priority}
-                  </span>
-                ` : '')}
-                ${yearNum ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/90">${yearNum}</span>` : ''}
-                ${runtimeMatch ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/85">${escapeHTML(runtimeMatch[0])}</span>` : ''}
-                ${activeItem.sector ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-muted">${escapeHTML(activeItem.sector)}</span>` : ''}
-                ${isRefugioItem(activeItem) ? `
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border badge-safeplace font-semibold">
-                    <i data-lucide="heart" class="w-3 h-3 fill-current"></i> SafePlace
-                  </span>
-                ` : ''}
-              </div>
-
-              <h2 onclick="openItemDetail('${activeItem.id}')" class="font-serif text-3xl sm:text-5xl text-cream leading-[1.08] tracking-tight cursor-pointer hover:text-ambermuted transition-colors line-clamp-2">
-                ${escapeHTML(activeItem.title)}
-              </h2>
-
-              ${summaryText ? `
-                <p class="text-xs sm:text-sm text-cream/80 leading-relaxed line-clamp-2 max-w-xl">
-                  ${escapeHTML(summaryText)}
-                </p>
+          <!-- Zona inferior: Info destacada (+ portada vertical en Literatura) a la izquierda + miniaturas a la derecha -->
+          <div class="relative z-10 p-5 sm:p-7 pt-6 sm:pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div class="${isLitMode ? 'flex flex-col sm:flex-row items-start sm:items-end gap-5 max-w-2xl min-w-0' : 'max-w-2xl space-y-3 min-w-0'}">
+              ${isLitMode ? `
+                <div onclick="openItemDetail('${activeItem.id}')" title="Ver ficha de ${escapeAttr(activeItem.title)}"
+                  class="w-32 sm:w-40 md:w-44 aspect-[2/3] rounded-xl overflow-hidden shadow-2xl border border-white/15 bg-surface shrink-0 cursor-pointer group">
+                  ${buildCoverHTML(activeItem, 'text-xs')}
+                </div>
               ` : ''}
 
-              <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                <button type="button" onclick="openItemDetail('${activeItem.id}')"
-                  class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors shadow-lg">
-                  <i data-lucide="eye" class="w-4 h-4"></i>
-                  <span>Ver ficha</span>
-                </button>
-                <button type="button" onclick="openCollectionView('${moment.id}')"
-                  class="inline-flex items-center gap-2 bg-obsidian/80 hover:bg-surface border border-white/20 text-cream px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors">
-                  <i data-lucide="layers" class="w-4 h-4 text-ambermuted"></i>
-                  <span>Explorar todo</span>
-                </button>
+              <div class="space-y-3 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  ${hasRate ? `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ambermuted/20 border border-ambermuted/50 text-ambermuted font-semibold">
+                      <i data-lucide="star" class="w-3 h-3 fill-current"></i>
+                      <span>${formatRatingNumber(ratingVal)}</span>
+                    </span>
+                  ` : (activeItem.status !== 'Completado' ? `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-medium ${getPriorityClass(activeItem.priority)}">
+                      <span class="w-1.5 h-1.5 rounded-full bg-current"></span>${activeItem.priority}
+                    </span>
+                  ` : '')}
+                  ${yearNum ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/90">${yearNum}</span>` : ''}
+                  ${runtimeMatch ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-cream/85">${escapeHTML(runtimeMatch[0])}</span>` : ''}
+                  ${activeItem.sector ? `<span class="px-2.5 py-0.5 rounded-full bg-obsidian/75 border border-white/15 text-muted">${escapeHTML(activeItem.sector)}</span>` : ''}
+                  ${isRefugioItem(activeItem) ? `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border badge-safeplace font-semibold">
+                      <i data-lucide="heart" class="w-3 h-3 fill-current"></i> SafePlace
+                    </span>
+                  ` : ''}
+                </div>
+
+                <h2 onclick="openItemDetail('${activeItem.id}')" class="font-serif ${isLitMode ? 'text-2xl sm:text-4xl' : 'text-3xl sm:text-5xl'} text-cream leading-[1.08] tracking-tight cursor-pointer hover:text-ambermuted transition-colors line-clamp-2">
+                  ${escapeHTML(activeItem.title)}
+                </h2>
+
+                ${summaryText ? `
+                  <p class="text-xs sm:text-sm text-cream/80 leading-relaxed line-clamp-2 max-w-xl">
+                    ${escapeHTML(summaryText)}
+                  </p>
+                ` : ''}
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button type="button" onclick="openItemDetail('${activeItem.id}')"
+                    class="inline-flex items-center gap-2 bg-ambermuted text-obsidian hover:bg-cream px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors shadow-lg">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Ver ficha</span>
+                  </button>
+                  <button type="button" onclick="openCollectionView('${moment.id}')"
+                    class="inline-flex items-center gap-2 bg-obsidian/80 hover:bg-surface border border-white/20 text-cream px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-colors">
+                    <i data-lucide="layers" class="w-4 h-4 text-ambermuted"></i>
+                    <span>Explorar todo</span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Fila de hasta 5 miniaturas 16:9 clicables -->
+            <!-- Fila de hasta 5 miniaturas clicables (2:3 en Literatura, 16:9 en Cine y Series) -->
             ${items.length > 1 ? `
-              <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
+              <div class="flex items-end gap-2 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
                 ${items.map((it, idx) => {
-                  const thumb = it.backdropUrl || it.coverUrl || '';
+                  const thumb = isLitMode ? (it.coverUrl || '') : (it.backdropUrl || it.coverUrl || '');
                   const isAct = idx === state.heroActiveIndex;
+                  const sizeCls = isLitMode ? 'w-12 sm:w-14 aspect-[2/3]' : 'aspect-video w-20 sm:w-24';
                   return `
                     <button type="button" onclick="selectHeroItem(${idx})" title="${escapeAttr(it.title)}" aria-label="${escapeAttr(it.title)}"
-                      class="relative aspect-video w-20 sm:w-24 shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-md ${isAct
+                      class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-md ${isAct
                         ? 'border-ambermuted ring-2 ring-ambermuted/45 scale-[1.03]'
                         : 'border-white/15 opacity-70 hover:opacity-100 hover:border-white/40'}">
                       ${thumb ? `
-                        <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
+                        <img data-hero-thumb-img="${escapeAttr(it.id)}" src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
                           class="w-full h-full object-cover"
                           onerror="this.style.display='none'">
                       ` : `
                         <div class="w-full h-full flex items-center justify-center bg-charcoal p-1 text-center">
-                          <span class="text-[9px] text-cream/85 line-clamp-2 leading-tight">${escapeHTML(it.title)}</span>
+                          <span class="text-[8px] text-cream/85 line-clamp-3 leading-tight">${escapeHTML(it.title)}</span>
                         </div>
                       `}
-                      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/90 to-transparent px-1.5 py-0.5">
-                        <p class="text-[9px] text-cream truncate leading-tight font-medium">${escapeHTML(it.title)}</p>
-                      </div>
+                      ${!isLitMode ? `
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/90 to-transparent px-1.5 py-0.5">
+                          <p class="text-[9px] text-cream truncate leading-tight font-medium">${escapeHTML(it.title)}</p>
+                        </div>
+                      ` : ''}
                     </button>
                   `;
                 }).join('')}
@@ -2789,6 +2873,15 @@ alter publication supabase_realtime add table nexo_sync;</pre>
           </div>
         </div>
       `;
+
+      // En Cine y Series, cargar automáticamente backdropUrl en segundo plano si alguna obra del Hero aún no lo tiene
+      if (!isLitMode && (state.apiConfig.tmdbKey || '').trim()) {
+        items.forEach(it => {
+          if (it && it.type !== 'Libro' && !it.backdropUrl && (it.tmdbId || it.imdbId)) {
+            fetchBackdropForHeroItem(it);
+          }
+        });
+      }
     }
 
     function openCollectionView(momentId) {
