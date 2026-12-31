@@ -427,17 +427,21 @@
       pointer-events: none;
       z-index: 2;
     }
+    .hero-full-height {
+      min-height: calc(100vh - 4rem);
+      min-height: calc(100svh - 4rem);
+    }
     @keyframes momentFall {
       0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
       10% { opacity: var(--p-op, 0.78); }
       88% { opacity: var(--p-op, 0.75); }
-      100% { transform: translate3d(var(--p-drift, 24px), 650px, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
+      100% { transform: translate3d(var(--p-drift, 24px), 105vh, 0) rotate(var(--p-rot, 180deg)); opacity: 0; }
     }
     @keyframes momentRise {
       0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
       15% { opacity: var(--p-op, 0.82); }
       85% { opacity: var(--p-op, 0.68); }
-      100% { transform: translate3d(var(--p-drift, -18px), -620px, 0) scale(1.1); opacity: 0; }
+      100% { transform: translate3d(var(--p-drift, -18px), -105vh, 0) scale(1.1); opacity: 0; }
     }
     @keyframes momentTwinkle {
       0%, 100% { opacity: 0.2; transform: translate3d(0, 0, 0) scale(0.85); }
@@ -1254,7 +1258,12 @@
                   placeholder="Opcional: título en inglés, ISBN o ID de IMDb (si lo dejas vacío usa el título)"
                   class="w-full bg-charcoal border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-cream placeholder:text-muted/60 focus:outline-none focus:border-ambermuted">
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+                <button type="button" id="btn-auto-imdb-url" onclick="autoFillImdbUrlInModal()" title="Buscar y rellenar automáticamente la URL de IMDb"
+                  class="hidden items-center justify-center gap-1.5 bg-surface hover:bg-white/10 border border-white/10 hover:border-ambermuted/50 text-cream px-3 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap">
+                  <i data-lucide="wand-2" class="w-3.5 h-3.5 text-ambermuted"></i>
+                  <span>Auto IMDb</span>
+                </button>
                 <select id="cover-movie-lang" title="Idioma del póster de cine"
                   class="hidden bg-charcoal border border-white/10 rounded-xl px-2.5 py-2 text-xs text-cream focus:outline-none focus:border-ambermuted">
                   <option value="en-US">EN (Inglés)</option>
@@ -2695,7 +2704,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
       const { moment, items, isFallback } = getItemsForMoment(activeMomentId, 5);
       lastHeroItems = items;
 
-      const heroShellCls = 'w-screen relative left-1/2 -translate-x-1/2 -mt-6 sm:-mt-10 rounded-none border-x-0 border-t-0 border-b border-white/10 min-h-[460px] sm:min-h-[540px] lg:min-h-[600px] overflow-hidden shadow-2xl bg-obsidian flex flex-col justify-between';
+      const heroShellCls = 'hero-full-height w-screen relative left-1/2 -translate-x-1/2 -mt-6 sm:-mt-10 rounded-none border-x-0 border-t-0 border-b border-white/10 overflow-hidden shadow-2xl bg-obsidian flex flex-col justify-between';
 
       if (items.length === 0) {
         container.innerHTML = `
@@ -2846,16 +2855,16 @@ alter publication supabase_realtime add table nexo_sync;</pre>
               </div>
             </div>
 
-            <!-- Fila de hasta 5 miniaturas clicables en formato portada vertical 2:3 en todas las dimensiones -->
+            <!-- Fila de hasta 5 miniaturas clicables en formato portada vertical 2:3 sin scroll horizontal -->
             ${items.length > 1 ? `
-              <div class="flex items-end gap-2.5 overflow-x-auto pb-1 lg:pb-0 shrink-0 max-w-full">
+              <div class="flex items-end gap-2 overflow-visible shrink-0 max-w-full">
                 ${items.map((it, idx) => {
                   const thumb = it.coverUrl || '';
                   const isAct = idx === state.heroActiveIndex;
                   return `
                     <button type="button" onclick="selectHeroItem(${idx})" title="${escapeAttr(it.title)}" aria-label="${escapeAttr(it.title)}"
-                      class="relative w-14 sm:w-16 md:w-[72px] aspect-[2/3] shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-lg ${isAct
-                        ? 'border-ambermuted ring-2 ring-ambermuted/45 scale-[1.03]'
+                      class="relative w-12 sm:w-16 md:w-[72px] aspect-[2/3] shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-surface shadow-lg ${isAct
+                        ? 'border-ambermuted ring-2 ring-ambermuted/50 opacity-100'
                         : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'}">
                       ${thumb ? `
                         <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it.title)}" loading="lazy" decoding="async"
@@ -4705,7 +4714,11 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         }
 
         if (foundImdbId || (discoveredTmdbId && !item.tmdbId)) {
-          const target = state.items.find(i => i.id === item.id);
+          if (foundImdbId) item.imdbId = foundImdbId;
+          if (discoveredTmdbId && !item.tmdbId) item.tmdbId = discoveredTmdbId;
+          if (discoveredBackdrop && !item.backdropUrl) item.backdropUrl = discoveredBackdrop;
+
+          const target = item.id ? state.items.find(i => i.id === item.id) : null;
           if (target) {
             let changed = false;
             if (foundImdbId && target.imdbId !== foundImdbId) {
@@ -6791,6 +6804,7 @@ alter publication supabase_realtime add table nexo_sync;</pre>
     function updateCoverModalUI() {
       const type = document.getElementById('item-type').value;
       const langSelect = document.getElementById('cover-movie-lang');
+      const autoImdbBtn = document.getElementById('btn-auto-imdb-url');
       const queryInput = document.getElementById('cover-search-query');
       const badge = document.getElementById('cover-api-badge');
       const hint = document.getElementById('cover-api-hint');
@@ -6815,6 +6829,10 @@ alter publication supabase_realtime add table nexo_sync;</pre>
 
       if (type === 'Película' || type === 'Serie') {
         if (langSelect) langSelect.classList.remove('hidden');
+        if (autoImdbBtn) {
+          autoImdbBtn.classList.remove('hidden');
+          autoImdbBtn.classList.add('inline-flex');
+        }
         if (queryInput) {
           queryInput.placeholder = type === 'Serie'
             ? 'Título en inglés o ID de IMDb (ej. Severance o tt11280740)...'
@@ -6828,12 +6846,95 @@ alter publication supabase_realtime add table nexo_sync;</pre>
         }
       } else {
         if (langSelect) langSelect.classList.add('hidden');
+        if (autoImdbBtn) {
+          autoImdbBtn.classList.add('hidden');
+          autoImdbBtn.classList.remove('inline-flex');
+        }
         if (queryInput) {
           queryInput.placeholder = 'Opcional: título, autor o ISBN (si lo dejas vacío usa el título)...';
         }
         if (hint) {
           hint.textContent = 'Combina Google Books + Open Library sin clave, o sube una imagen / URL manual.';
         }
+      }
+    }
+
+    async function autoFillImdbUrlInModal() {
+      const type = document.getElementById('item-type')?.value || '';
+      if (type !== 'Película' && type !== 'Serie') return;
+
+      const id = (document.getElementById('item-id')?.value || '').trim();
+      const existingItem = id ? state.items.find(i => i.id === id) : null;
+      const titleEl = document.getElementById('item-title');
+      const queryEl = document.getElementById('cover-search-query');
+      const statusEl = document.getElementById('cover-search-status');
+      const btn = document.getElementById('btn-auto-imdb-url');
+
+      const knownImdb = extractImdbId(modalDraftImdbId)
+        || extractImdbId(existingItem && existingItem.imdbId)
+        || extractImdbId(queryEl && queryEl.value);
+
+      if (knownImdb) {
+        modalDraftImdbId = knownImdb;
+        if (queryEl) queryEl.value = `https://www.imdb.com/title/${knownImdb}/`;
+        updateModalDuplicateWarning();
+        await searchCoverSuggestions();
+        return;
+      }
+
+      const title = (titleEl?.value || '').trim() || (queryEl?.value || '').trim();
+      if (!title) {
+        showToast('Escribe primero el título para buscar su enlace de IMDb');
+        if (titleEl) titleEl.focus();
+        return;
+      }
+
+      const hasKey = Boolean((state.apiConfig.tmdbKey || '').trim() || (state.apiConfig.omdbKey || '').trim());
+      if (!hasKey) {
+        showToast('Añade una clave de TMDB u OMDb en Ajustes para usar Auto IMDb');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `Buscando enlace directo de IMDb para "${title}"...`;
+      }
+
+      try {
+        const draft = {
+          id: id || '',
+          title,
+          type,
+          meta: (document.getElementById('item-meta')?.value || '').trim(),
+          tmdbId: modalDraftTmdbId || (existingItem ? (existingItem.tmdbId || '') : ''),
+          imdbId: '',
+          backdropUrl: modalDraftBackdropUrl || (existingItem ? (existingItem.backdropUrl || '') : '')
+        };
+
+        const foundImdb = await resolveImdbIdForItem(draft, { force: true, skipSave: true });
+        if (foundImdb) {
+          modalDraftImdbId = foundImdb;
+          if (draft.tmdbId) modalDraftTmdbId = String(draft.tmdbId).trim();
+          if (draft.backdropUrl) modalDraftBackdropUrl = String(draft.backdropUrl).trim();
+          if (queryEl) queryEl.value = `https://www.imdb.com/title/${foundImdb}/`;
+          updateModalDuplicateWarning();
+          await searchCoverSuggestions();
+        } else {
+          if (statusEl) {
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = 'No se encontró ningún ID de IMDb automático. Prueba con el título en inglés.';
+          }
+          showToast('No se encontró enlace IMDb para este título');
+        }
+      } catch (e) {
+        if (statusEl) {
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = 'Error al conectar con la API para buscar el enlace IMDb.';
+        }
+        showToast('Error al buscar enlace IMDb');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
